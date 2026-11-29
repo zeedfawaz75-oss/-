@@ -300,7 +300,7 @@ function DirectoryPage() {
           {/* Background image — Marib landscape (desert oasis / historic ruins) */}
           <img
             src="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=960&h=540&q=55"
-            srcSet="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=640&h=360&q=55 640w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=960&h=540&q=55 960w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=1280&h=720&q=55 1280w"
+            srcSet="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=360&h=203&q=55 360w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=480&h=270&q=55 480w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=640&h=360&q=55 640w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=800&h=450&q=55 800w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=960&h=540&q=55 960w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=1280&h=720&q=55 1280w"
             sizes="100vw"
             alt="محافظة مأرب"
             className="absolute inset-0 w-full h-full object-cover"
@@ -671,6 +671,16 @@ const SECTOR_IMAGES: Record<string, string> = {
   misc: "https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=640&q=55",
 };
 
+function getSectorImageSrcSet(src: string): string {
+  return [360, 480, 640, 960, 1280]
+    .map((width) => {
+      const imageUrl = new URL(src);
+      imageUrl.searchParams.set("w", String(width));
+      return `${imageUrl.toString()} ${width}w`;
+    })
+    .join(", ");
+}
+
 function SectorsView({
   sectors,
   onSelect,
@@ -713,8 +723,11 @@ function SectorsView({
                 {/* Background image */}
                 <img
                   src={image}
+                  srcSet={getSectorImageSrcSet(image)}
+                  sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
                   alt={sector.title}
                   loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                 />
                 {/* Dark overlay for readability */}

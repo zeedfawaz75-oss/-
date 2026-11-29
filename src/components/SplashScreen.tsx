@@ -5,8 +5,7 @@ const KEY = "marib:splash:seen";
 const MIN_MS = 500;
 
 export function SplashScreen() {
-  // Visible on the very first paint (server + client) so the home page can never
-  // flash behind it. It only fades out after auth state is resolved.
+  // Visible on the first paint to avoid a flash while the app initializes.
   const [show, setShow] = useState(true);
   const [fading, setFading] = useState(false);
 
@@ -24,6 +23,29 @@ export function SplashScreen() {
     if (seen) {
       setShow(false);
       return;
+    }
+
+    if (window.matchMedia("(max-width: 639px)").matches) {
+      let hideTimeout: number | undefined;
+      const dismissTimeout = window.setTimeout(() => {
+        if (cancelled) return;
+        setFading(true);
+        hideTimeout = window.setTimeout(() => {
+          if (cancelled) return;
+          try {
+            sessionStorage.setItem(KEY, "1");
+          } catch {
+            /* ignore */
+          }
+          setShow(false);
+        }, 150);
+      }, 100);
+
+      return () => {
+        cancelled = true;
+        clearTimeout(dismissTimeout);
+        if (hideTimeout !== undefined) clearTimeout(hideTimeout);
+      };
     }
 
     const finish = () => {
