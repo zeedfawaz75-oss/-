@@ -10,6 +10,7 @@ import {
 } from "@/lib/shops";
 import { fuzzyIncludes } from "@/lib/shop-validation";
 import { supabase } from "@/integrations/supabase/client";
+import { getUnsplashSrcSet } from "@/lib/responsive-images";
 import { SplashScreen } from "@/components/SplashScreen";
 import { HeaderActions } from "@/components/HeaderActions";
 import { InstallButton } from "@/components/InstallButton";
@@ -671,16 +672,6 @@ const SECTOR_IMAGES: Record<string, string> = {
   misc: "https://images.unsplash.com/photo-1581094794329-c8112a89af12?auto=format&fit=crop&w=640&q=55",
 };
 
-function getSectorImageSrcSet(src: string): string {
-  return [360, 480, 640, 960, 1280]
-    .map((width) => {
-      const imageUrl = new URL(src);
-      imageUrl.searchParams.set("w", String(width));
-      return `${imageUrl.toString()} ${width}w`;
-    })
-    .join(", ");
-}
-
 function SectorsView({
   sectors,
   onSelect,
@@ -721,15 +712,22 @@ function SectorsView({
                 style={{ animationDelay: `${i * 50}ms` }}
               >
                 {/* Background image */}
-                <img
-                  src={image}
-                  srcSet={getSectorImageSrcSet(image)}
-                  sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
-                  alt={sector.title}
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                />
+                <picture className="absolute inset-0 block h-full w-full">
+                  <source
+                    media="(max-width: 767px)"
+                    srcSet={getUnsplashSrcSet(image, [320, 400, 480, 640])}
+                    sizes="calc(100vw - 2rem)"
+                  />
+                  <img
+                    src={image}
+                    srcSet={getUnsplashSrcSet(image, [640, 960, 1280])}
+                    sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
+                    alt={sector.title}
+                    loading="lazy"
+                    decoding="async"
+                    className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                  />
+                </picture>
                 {/* Dark overlay for readability */}
                 <div
                   aria-hidden

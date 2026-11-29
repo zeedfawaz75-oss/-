@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useBanners } from "@/hooks/useBanners";
+import { getUnsplashSrcSet } from "@/lib/responsive-images";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
 
 interface Ad {
@@ -89,6 +90,8 @@ export function AdsSlider() {
         >
           <img
             src={ad.image}
+            srcSet={getUnsplashSrcSet(ad.image, [320, 400, 480, 640, 720])}
+            sizes="(max-width: 639px) calc(100vw - 2rem), 720px"
             alt={ad.title}
             loading="lazy"
             decoding="async"
