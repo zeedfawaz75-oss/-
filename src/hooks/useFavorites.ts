@@ -25,7 +25,7 @@ function clearLocalNotifications() {
   }
 }
 
-function clearSignedOutAccountData(userId: string): Promise<void> {
+export function clearSignedOutAccountData(userId: string): Promise<void> {
   const existing = accountCleanupRequests.get(userId);
   if (existing) return existing;
   const cleanup = Promise.all([

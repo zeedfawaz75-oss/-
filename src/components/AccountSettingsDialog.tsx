@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import type { User } from "@supabase/supabase-js";
 import { ModalCloseButton } from "@/components/ModalCloseButton";
 import { supabase } from "@/integrations/supabase/client";
 import { changeAccountPhone } from "@/lib/account.functions";
 import { isValidYemeniPhone, normalizePhone, phoneFromSyntheticEmail } from "@/lib/phone-auth";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 interface Props {
   user: User;
@@ -30,29 +31,38 @@ export function AccountSettingsDialog({
   const [phone, setPhone] = useState(getAccountPhone(user));
   const [currentPassword, setCurrentPassword] = useState("");
   const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const changePhone = useServerFn(changeAccountPhone);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (savingRef.current || preventOfflineAction()) return;
     setError(null);
     setNotice(null);
-    const normalizedPhone = normalizePhone(phone);
-    if (!isValidYemeniPhone(normalizedPhone)) {
-      setError("أدخل رقم جوال يمني صحيحًا يبدأ بـ 7 ويتكون من 9 أرقام.");
+    const rawPhone = phone.trim();
+    if (!/^\+?[0-9()\s-]+$/.test(rawPhone)) {
+      setError("استخدم أرقامًا يمنية ورموز تنسيق مسموحة فقط.");
       return;
     }
-    if (!currentPassword) {
+    const normalizedPhone = normalizePhone(rawPhone);
+    if (!isValidYemeniPhone(normalizedPhone)) {
+      setError("أدخل رقمًا يمنيًا صحيحًا: 7XXXXXXXX أو +967 أو 00967.");
+      return;
+    }
+    if (!currentPassword.length) {
       setError("أدخل كلمة المرور الحالية لتأكيد التغيير.");
       return;
     }
 
+    savingRef.current = true;
     setSaving(true);
     try {
       const result = await changePhone({
         data: { currentPassword, phone: normalizedPhone },
       });
+      setPhone(result.phone);
       setCurrentPassword("");
       let refreshedUser: User | null = null;
       let refreshFailed = false;
@@ -76,6 +86,7 @@ export function AccountSettingsDialog({
           : "تعذّر تحديث رقم الجوال. تحقق من بياناتك وحاول مرة أخرى.",
       );
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
@@ -115,10 +126,26 @@ export function AccountSettingsDialog({
                 inputMode="tel"
                 autoComplete="tel"
                 dir="ltr"
+                aria-invalid={!!error && (error.includes("رقم") || error.includes("أرقام"))}
                 value={phone}
-                onChange={(event) => setPhone(event.target.value)}
+                onChange={(event) => {
+                  setPhone(event.target.value);
+                  setError(null);
+                }}
+                onInvalid={(event) => {
+                  event.preventDefault();
+                  setError("أدخل رقم الجوال الجديد.");
+                }}
+                onBlur={() => {
+                  const rawPhone = phone.trim();
+                  if (/^\+?[0-9()\s-]+$/.test(rawPhone)) {
+                    const normalizedPhone = normalizePhone(rawPhone);
+                    if (isValidYemeniPhone(normalizedPhone)) setPhone(normalizedPhone);
+                  }
+                }}
                 required
-                className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-sm"
+                disabled={saving}
+                className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-left text-sm"
               />
             </label>
             <p className="text-[11px] text-muted-foreground">
@@ -129,10 +156,20 @@ export function AccountSettingsDialog({
               <input
                 type="password"
                 autoComplete="current-password"
-                value={currentPassword}
-                onChange={(event) => setCurrentPassword(event.target.value)}
+                dir="ltr"
                 required
-                className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-sm"
+                aria-invalid={!!error && error.includes("كلمة المرور")}
+                value={currentPassword}
+                onChange={(event) => {
+                  setCurrentPassword(event.target.value);
+                  setError(null);
+                }}
+                onInvalid={(event) => {
+                  event.preventDefault();
+                  setError("أدخل كلمة المرور الحالية لتأكيد التغيير.");
+                }}
+                disabled={saving}
+                className="mt-1 w-full rounded-xl border border-border bg-background p-2.5 text-left text-sm"
               />
             </label>
 
@@ -165,14 +202,22 @@ export function AccountSettingsDialog({
           <div className="grid grid-cols-2 gap-2 border-t border-border pt-4">
             <button
               type="button"
-              onClick={onManageShops}
+              onClick={() => {
+                if (saving) return;
+                onManageShops();
+              }}
+              disabled={saving}
               className="rounded-xl border border-border bg-secondary py-2.5 text-sm font-bold"
             >
               إدارة محلاتي
             </button>
             <button
               type="button"
-              onClick={onLogout}
+              onClick={() => {
+                if (preventOfflineAction()) return;
+                onLogout();
+              }}
+              disabled={saving}
               className="rounded-xl border border-border py-2.5 text-sm font-bold text-emergency"
             >
               تسجيل الخروج

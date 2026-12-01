@@ -18,6 +18,7 @@ import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { OFFLINE_PUBLIC_SYNC_EVENT } from "@/lib/offline-store";
 import { preventOfflineAction } from "@/lib/offline-actions";
+import { clearSignedOutAccountData } from "@/hooks/useFavorites";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const AccountSettingsDialog = lazy(() =>
@@ -89,6 +90,8 @@ export function HeaderActions() {
   const [myShopsOpen, setMyShopsOpen] = useState(false);
   const [loginConfirmOpen, setLoginConfirmOpen] = useState(false);
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [logoutLoading, setLogoutLoading] = useState(false);
+  const logoutLoadingRef = useRef(false);
   const barRef = useRef<HTMLDivElement>(null);
   const { isAdmin } = useAdmin();
   const { favs, syncError: favoritesSyncError, syncWarning: favoritesSyncWarning } = useFavorites();
@@ -181,6 +184,25 @@ export function HeaderActions() {
       if (next && unread > 0) setTimeout(markAllRead, 600);
       return next;
     });
+  };
+
+  const confirmLogout = async () => {
+    if (logoutLoadingRef.current || preventOfflineAction()) return;
+    logoutLoadingRef.current = true;
+    setLogoutLoading(true);
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      if (user) await clearSignedOutAccountData(user.id);
+      setLogoutConfirmOpen(false);
+      setAccountSettingsOpen(false);
+      toast.success("تم تسجيل الخروج.");
+    } catch {
+      toast.error("تعذّر تسجيل الخروج. تحقق من الاتصال وحاول مجددًا.");
+    } finally {
+      logoutLoadingRef.current = false;
+      setLogoutLoading(false);
+    }
   };
 
   return (
@@ -523,18 +545,17 @@ export function HeaderActions() {
             <div className="p-4 pt-0 flex gap-3">
               <button
                 onClick={() => setLogoutConfirmOpen(false)}
+                disabled={logoutLoading}
                 className="flex-1 bg-muted text-foreground rounded-xl py-2.5 font-bold hover:bg-muted/80 transition-smooth"
               >
                 إلغاء
               </button>
               <button
-                onClick={() => {
-                  setLogoutConfirmOpen(false);
-                  supabase.auth.signOut();
-                }}
-                className="flex-1 bg-gold-gradient text-gold-foreground rounded-xl py-2.5 font-bold text-center hover:opacity-90 transition-smooth"
+                onClick={() => void confirmLogout()}
+                disabled={logoutLoading}
+                className="flex-1 bg-gold-gradient text-gold-foreground rounded-xl py-2.5 font-bold text-center transition-smooth hover:opacity-90 disabled:opacity-50"
               >
-                موافق
+                {logoutLoading ? "جارٍ تسجيل الخروج..." : "موافق"}
               </button>
             </div>
           </div>
