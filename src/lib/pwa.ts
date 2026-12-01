@@ -7,7 +7,7 @@ const APP_SW_PATH = "/sw.js";
 export const PWA_UPDATE_EVENT = "marib:pwa-update-available";
 const UPDATE_REQUESTED_KEY = "marib:pwa-update-requested";
 const APP_CACHE_PATTERN =
-  /(^|-)precache-v\d+-|(^|-)runtime-|(^|-)googleAnalytics-|^(html-pages|app-assets|images|supabase-data|supabase-images|gfonts-css|gfonts-files)$|^marib-/;
+  /(^|-)precache-v\d+-|(^|-)runtime-|(^|-)googleAnalytics-|^(html-pages|app-assets|images|supabase-data|supabase-images|gfonts-css|gfonts-files)$|^marib-(?!shell-v3$|assets-v3$)/;
 
 function isAppServiceWorker(registration: ServiceWorkerRegistration): boolean {
   const workers = [registration.active, registration.installing, registration.waiting];

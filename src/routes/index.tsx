@@ -11,6 +11,7 @@ import {
 import { fuzzyIncludes } from "@/lib/shop-validation";
 import { supabase } from "@/integrations/supabase/client";
 import { getUnsplashSrcSet } from "@/lib/responsive-images";
+import { OFFLINE_PUBLIC_SYNC_EVENT } from "@/lib/offline-store";
 import { SplashScreen } from "@/components/SplashScreen";
 import { HeaderActions } from "@/components/HeaderActions";
 import { InstallButton } from "@/components/InstallButton";
@@ -213,6 +214,18 @@ function DirectoryPage() {
   };
   useEffect(() => {
     reloadShops();
+  }, []);
+
+  useEffect(() => {
+    const onPublicDataSync = (event: Event) => {
+      const shops = (event as CustomEvent<{ shops?: unknown }>).detail?.shops;
+      if (Array.isArray(shops)) {
+        setShops(shops as Shop[]);
+        setShopsLoadError(false);
+      }
+    };
+    window.addEventListener(OFFLINE_PUBLIC_SYNC_EVENT, onPublicDataSync);
+    return () => window.removeEventListener(OFFLINE_PUBLIC_SYNC_EVENT, onPublicDataSync);
   }, []);
 
   // Global search across sectors, subsections, keywords and descriptions

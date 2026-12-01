@@ -16,6 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { sendWaNotification } from "@/lib/wa-notify";
 import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
+import { OFFLINE_PUBLIC_SYNC_EVENT } from "@/lib/offline-store";
 
 const AccountSettingsDialog = lazy(() =>
   import("@/components/AccountSettingsDialog").then((module) => ({
@@ -126,6 +127,15 @@ export function HeaderActions() {
     fetchApprovedShops()
       .then(setShops)
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const onPublicDataSync = (event: Event) => {
+      const nextShops = (event as CustomEvent<{ shops?: unknown }>).detail?.shops;
+      if (Array.isArray(nextShops)) setShops(nextShops as Shop[]);
+    };
+    window.addEventListener(OFFLINE_PUBLIC_SYNC_EVENT, onPublicDataSync);
+    return () => window.removeEventListener(OFFLINE_PUBLIC_SYNC_EVENT, onPublicDataSync);
   }, []);
 
   useEffect(() => {

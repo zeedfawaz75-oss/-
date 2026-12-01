@@ -9,6 +9,18 @@
 The production application is hosted on Cloudflare Workers. Changes pushed to
 the GitHub `master` branch are deployed through the connected Cloudflare build.
 
+## Offline/PWA behavior
+
+The installed app caches its public app shell, same-origin build assets, icons,
+and a plain offline fallback page. API and Supabase responses are never handled
+by the service-worker cache. IndexedDB stores only validated public approved-shop
+and category data plus local favorites; public browse data expires after 30 days.
+The localStorage fallback uses the same restricted data keys. Favorite changes
+made offline are queued for the signed-in user's next verified connection.
+Signing out removes that account's local favorites, pending changes, and local
+notifications. Admin data and moderation permissions are never taken from an
+offline cache, and no database migration is needed for this feature.
+
 ### Security event alerts
 
 Apply the SQL migration in `supabase/migrations/20261126050000_security_event_alerts.sql`

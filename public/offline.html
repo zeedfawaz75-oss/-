@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f3460" />
+    <title>غير متصل — دليل مأرب</title>
+    <style>
+      body {
+        align-items: center;
+        background: #f8fafc;
+        color: #172554;
+        display: flex;
+        font-family: system-ui, sans-serif;
+        justify-content: center;
+        margin: 0;
+        min-height: 100vh;
+        padding: 1.5rem;
+        text-align: center;
+      }
+      main {
+        max-width: 28rem;
+      }
+      h1 {
+        font-size: 1.5rem;
+      }
+      p {
+        color: #475569;
+        line-height: 1.8;
+      }
+      button {
+        background: #0f3460;
+        border: 0;
+        border-radius: 0.75rem;
+        color: white;
+        cursor: pointer;
+        font: inherit;
+        font-weight: 700;
+        padding: 0.75rem 1.25rem;
+      }
+      button:focus-visible {
+        outline: 3px solid #d6a84f;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div aria-hidden="true" style="font-size: 3rem">📡</div>
+      <h1>أنت غير متصل بالإنترنت</h1>
+      <p>يمكنك العودة إلى دليل المحلات الذي زرته سابقًا، أو المحاولة مجددًا بعد استعادة الاتصال.</p>
+      <button type="button" onclick="location.reload()">إعادة المحاولة</button>
+    </main>
+  </body>
+</html>
