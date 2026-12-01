@@ -2,6 +2,7 @@ import { ModalCloseButton } from "@/components/ModalCloseButton";
 import { useState } from "react";
 import type { Shop } from "@/lib/shops";
 import { waLink } from "@/lib/wa-notify";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 interface Props {
   shop: Shop;
@@ -20,6 +21,7 @@ export function BookingDialog({ shop, open, onClose }: Props) {
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (preventOfflineAction()) return;
     setError(null);
     if (!customerName.trim() || !datetime.trim() || !details.trim() || !customerPhone.trim()) {
       return setError("يرجى تعبئة جميع الحقول.");

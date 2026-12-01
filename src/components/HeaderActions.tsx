@@ -17,6 +17,7 @@ import { sendWaNotification } from "@/lib/wa-notify";
 import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { OFFLINE_PUBLIC_SYNC_EVENT } from "@/lib/offline-store";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 const AccountSettingsDialog = lazy(() =>
   import("@/components/AccountSettingsDialog").then((module) => ({
@@ -233,7 +234,9 @@ export function HeaderActions() {
                           </div>
                           <button
                             type="button"
-                            onClick={() => sendWaNotification(userPhone, n.text)}
+                            onClick={() => {
+                              if (!preventOfflineAction()) sendWaNotification(userPhone, n.text);
+                            }}
                             title="إرسال هذا الإشعار إلى واتساب"
                             aria-label="إرسال إلى واتساب"
                             className="shrink-0 text-emerald-600 text-sm"

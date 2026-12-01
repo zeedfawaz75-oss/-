@@ -11,6 +11,7 @@ import { smartShare, shopUrl } from "@/lib/share";
 import { toast } from "sonner";
 import { toWaNumber } from "@/lib/wa-notify";
 import { ShopBadges } from "@/components/ShopBadges";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: boolean }) {
   const hasPhone = !!shop.phone?.trim();
@@ -66,6 +67,7 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
   const handleRate = async (e: React.MouseEvent, n: number) => {
     e.preventDefault();
     e.stopPropagation();
+    if (preventOfflineAction()) return;
     const res = await rate(n);
     if (res.needsAuth) return toast.error("سجّل الدخول لتقييم المحل");
     if (res.error) return toast.error(res.error);
@@ -163,7 +165,10 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
               href={`https://wa.me/${waNumber}`}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                e.stopPropagation();
+                if (preventOfflineAction()) e.preventDefault();
+              }}
               className="flex-1 inline-flex items-center justify-center gap-1 bg-[#25D366] text-white rounded-xl py-2 text-xs font-black hover:opacity-90 transition-smooth"
               aria-label="واتساب"
             >

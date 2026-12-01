@@ -19,17 +19,53 @@ export function useShopRating(shopId: string) {
         setLoading(false);
         return;
       }
-      const { data } = await supabase
-        .from("ratings")
-        .select("rating")
-        .eq("user_id", uid)
-        .eq("shop_id", shopId)
-        .maybeSingle();
-      if (cancelled) return;
-      setUserRating(data?.rating ?? 0);
-      setLoading(false);
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setUserRating(0);
+        setLoading(false);
+        return;
+      }
+      try {
+        const { data, error } = await supabase
+          .from("ratings")
+          .select("rating")
+          .eq("user_id", uid)
+          .eq("shop_id", shopId)
+          .maybeSingle();
+        if (error) throw error;
+        if (!cancelled) setUserRating(data?.rating ?? 0);
+      } catch (error) {
+        console.warn(
+          "[useShopRating] Failed to load rating:",
+          error instanceof Error ? error.message : "unknown error",
+        );
+        if (!cancelled) setUserRating(0);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     };
-    supabase.auth.getUser().then(({ data }) => load(data.user?.id ?? null));
+    const loadCurrentUser = async () => {
+      try {
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          const { data } = await supabase.auth.getSession();
+          await load(data.session?.user.id ?? null);
+          return;
+        }
+        const { data, error } = await supabase.auth.getUser();
+        if (error) throw error;
+        await load(data.user?.id ?? null);
+      } catch (error) {
+        console.warn(
+          "[useShopRating] Failed to identify the user:",
+          error instanceof Error ? error.message : "unknown error",
+        );
+        if (!cancelled) {
+          setUserId(null);
+          setUserRating(0);
+          setLoading(false);
+        }
+      }
+    };
+    void loadCurrentUser();
     const { data: sub } = supabase.auth.onAuthStateChange((_e, session) =>
       load((session?.user ?? null) ? session!.user.id : null),
     );
@@ -45,17 +81,32 @@ export function useShopRating(shopId: string) {
       const clamped = Math.max(1, Math.min(5, Math.round(value)));
       const prev = userRating;
       setUserRating(clamped);
-      const { error } = await supabase
-        .from("ratings")
-        .upsert(
-          { user_id: userId, shop_id: shopId, rating: clamped },
-          { onConflict: "shop_id,user_id" },
-        );
-      if (error) {
+      try {
+        const { error } = await supabase
+          .from("ratings")
+          .upsert(
+            { user_id: userId, shop_id: shopId, rating: clamped },
+            { onConflict: "shop_id,user_id" },
+          );
+        if (error) {
+          setUserRating(prev);
+          return {
+            error:
+              typeof navigator !== "undefined" && !navigator.onLine
+                ? "أنت لست متصل بالنت"
+                : error.message,
+          };
+        }
+        return { ok: true };
+      } catch {
         setUserRating(prev);
-        return { error: error.message };
+        return {
+          error:
+            typeof navigator !== "undefined" && !navigator.onLine
+              ? "أنت لست متصل بالنت"
+              : "تعذّر حفظ تقييمك، حاول مجدداً.",
+        };
       }
-      return { ok: true };
     },
     [userId, shopId, userRating],
   );

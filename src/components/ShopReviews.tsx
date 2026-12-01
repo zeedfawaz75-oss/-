@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { toastFail } from "@/lib/toast-ar";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 type Review = {
   id: string;
@@ -56,6 +57,11 @@ export function ShopReviews({
 
   const load = useCallback(async () => {
     setLoading(true);
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setLoadError("تحتاج التقييمات والتعليقات إلى اتصال بالإنترنت.");
+      setLoading(false);
+      return;
+    }
     try {
       const [reviewResult, ratingCountResult, commentCountResult] = await Promise.all([
         supabase
@@ -117,6 +123,12 @@ export function ShopReviews({
         setUserReviewLoading(false);
         return;
       }
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setStars(0);
+        setComment("");
+        setUserReviewLoading(false);
+        return;
+      }
       let review: Review | null;
       try {
         const { data, error } = await supabase
@@ -146,6 +158,14 @@ export function ShopReviews({
     };
     const loadCurrentUser = async () => {
       try {
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          const { data } = await supabase.auth.getSession();
+          await apply(
+            data.session?.user.id ?? null,
+            data.session?.user.user_metadata as Record<string, unknown> | undefined,
+          );
+          return;
+        }
         const { data, error } = await supabase.auth.getUser();
         if (error) throw error;
         await apply(
@@ -176,6 +196,7 @@ export function ShopReviews({
   }, [shopId]);
 
   const submit = async () => {
+    if (preventOfflineAction()) return;
     if (!userId) return toast.error("سجّل الدخول لكتابة تعليق");
     if (stars < 1) return toast.error("اختر تقييماً بالنجوم أولاً");
     const text = comment.trim();
@@ -196,12 +217,16 @@ export function ShopReviews({
         )
         .select("id,rating,comment,author_name,created_at")
         .single();
-      if (error) return toastFail(error);
+      if (error) {
+        if (preventOfflineAction()) return;
+        return toastFail(error);
+      }
       setMyReview(data as Review);
       setEditingReview(false);
       toast.success(myReview ? "تم تحديث تقييمك" : "شكراً لك! تم نشر تقييمك");
       void load();
     } catch (error) {
+      if (preventOfflineAction()) return;
       toastFail(error);
     } finally {
       setSaving(false);
@@ -216,9 +241,13 @@ export function ShopReviews({
           className="flex flex-wrap justify-end gap-2 text-xs font-bold text-muted-foreground"
           aria-live="polite"
         >
-          {ratingCount > 0 && <span>{averageRating.toFixed(1)} ★</span>}
-          <span>{ratingCount} تقييم</span>
-          <span>{commentCount} تعليق</span>
+          {!loadError && (
+            <>
+              {ratingCount > 0 && <span>{averageRating.toFixed(1)} ★</span>}
+              <span>{ratingCount} تقييم</span>
+              <span>{commentCount} تعليق</span>
+            </>
+          )}
         </div>
       </div>
 

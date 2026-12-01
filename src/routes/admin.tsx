@@ -15,6 +15,7 @@ import { useAdmin } from "@/hooks/useAdmin";
 import { toast } from "sonner";
 import { toastFail } from "@/lib/toast-ar";
 import { openWaLink, sendWaNotification, waNotificationLink } from "@/lib/wa-notify";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 const CategoriesManager = lazy(() =>
   import("@/components/admin/CategoriesManager").then((module) => ({
@@ -165,6 +166,7 @@ function AdminPage() {
   }, [isAdmin]);
 
   const act = async (id: string, kind: "approve" | "reject" | "delete", reason = "") => {
+    if (preventOfflineAction()) return;
     const shop = shops.find((r) => r.id === id);
     const title =
       kind === "approve"
@@ -198,6 +200,7 @@ function AdminPage() {
             action: {
               label: "فتح واتساب 💬",
               onClick: () => {
+                if (preventOfflineAction()) return;
                 if (!openWaLink(preparedWhatsApp)) {
                   toast.error("حظر المتصفح فتح واتساب. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.");
                 }
@@ -512,6 +515,7 @@ function AdminPage() {
                         {shop.status === "pending" && (
                           <button
                             onClick={() => {
+                              if (preventOfflineAction()) return;
                               const link = shopWhatsAppLink(
                                 shop,
                                 `مرحباً، بخصوص طلب المحل «${shop.name}» في دليل مأرب، نود التواصل معكم لمراجعة طلبكم.`,

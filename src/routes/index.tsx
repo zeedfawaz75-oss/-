@@ -12,6 +12,7 @@ import { fuzzyIncludes } from "@/lib/shop-validation";
 import { supabase } from "@/integrations/supabase/client";
 import { getUnsplashSrcSet } from "@/lib/responsive-images";
 import { OFFLINE_PUBLIC_SYNC_EVENT } from "@/lib/offline-store";
+import { preventOfflineAction } from "@/lib/offline-actions";
 import { SplashScreen } from "@/components/SplashScreen";
 import { HeaderActions } from "@/components/HeaderActions";
 import { InstallButton } from "@/components/InstallButton";
@@ -299,6 +300,7 @@ function DirectoryPage() {
   };
 
   const openAdd = (sectorId?: string, subId?: string) => {
+    if (preventOfflineAction()) return;
     setAddPrefill({ sectorId, subId });
     setAddOpen(true);
   };

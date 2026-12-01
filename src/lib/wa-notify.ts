@@ -1,3 +1,5 @@
+import { preventOfflineAction } from "@/lib/offline-actions";
+
 /** WhatsApp delivery helpers — same mechanism used by the password-reset flow. */
 
 /** Normalize a Yemeni number to international wa.me form (967XXXXXXXXX). */
@@ -28,6 +30,7 @@ export function waLink(phone: string | null | undefined, text: string): string |
 }
 
 export function openWaLink(link: string | null): boolean {
+  if (preventOfflineAction()) return false;
   if (!link || typeof window === "undefined") return false;
   let target: URL;
   try {

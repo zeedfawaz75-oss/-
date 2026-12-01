@@ -63,6 +63,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
+function isBrowserOffline(): boolean {
+  return typeof navigator !== "undefined" && !navigator.onLine;
+}
+
 function safePublicUrl(value: unknown): string | null {
   if (typeof value !== "string" || value.length > 2048) return null;
   try {
@@ -149,7 +153,8 @@ async function cacheApprovedShops(shops: Shop[]) {
 }
 
 async function getOfflineApprovedShops(): Promise<Shop[] | null> {
-  return sanitizePublicShops(await getOfflineData<unknown>(APPROVED_OFFLINE_KEY));
+  const cached = sanitizePublicShops(await getOfflineData<unknown>(APPROVED_OFFLINE_KEY));
+  return cached ?? readCachedApprovedShops();
 }
 
 export function readCachedApprovedShops(): Shop[] | null {
@@ -182,6 +187,11 @@ export function readCachedApprovedShops(): Shop[] | null {
 }
 
 export async function fetchApprovedShops(): Promise<Shop[]> {
+  if (isBrowserOffline()) {
+    const cached = await getOfflineApprovedShops();
+    if (cached) return cached;
+    throw new Error("لا توجد بيانات محلات محفوظة على هذا الجهاز للعمل دون إنترنت.");
+  }
   try {
     const { data, error } = await supabase
       .from("shops")
@@ -203,6 +213,12 @@ export async function fetchApprovedShops(): Promise<Shop[]> {
 
 export async function fetchShopById(id: string): Promise<Shop | null> {
   if (!UUID_PATTERN.test(id)) return null;
+  if (isBrowserOffline()) {
+    const shops = await getOfflineApprovedShops();
+    const cachedShop = shops?.find((shop) => shop.id === id);
+    if (cachedShop) return cachedShop;
+    throw new Error("بيانات هذا المحل غير محفوظة على الجهاز، ويلزم الاتصال بالإنترنت لتحميلها.");
+  }
   try {
     const { data, error } = await supabase
       .from("shops")
@@ -236,6 +252,15 @@ export async function fetchShopById(id: string): Promise<Shop | null> {
 }
 
 export async function fetchShopsBySubsection(sectorId: string, subId: string): Promise<Shop[]> {
+  if (isBrowserOffline()) {
+    const cached = await getOfflineApprovedShops();
+    if (cached) {
+      return cached
+        .filter((shop) => shop.sector_id === sectorId && shop.subsection_id === subId)
+        .sort((a, b) => b.rating - a.rating);
+    }
+    throw new Error("لا توجد بيانات محلات محفوظة على هذا الجهاز للعمل دون إنترنت.");
+  }
   try {
     const { data, error } = await supabase
       .from("shops")

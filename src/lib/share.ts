@@ -1,3 +1,5 @@
+import { preventOfflineAction } from "@/lib/offline-actions";
+
 /**
  * Sharing helpers — always share the PUBLISHED (production) URL so links work
  * for everyone, never the preview/dev URL used inside the editor.
@@ -30,6 +32,7 @@ export async function smartShare(opts: { title?: string; text: string; url?: str
       /* fall through */
     }
   }
+  if (preventOfflineAction()) return "cancelled" as const;
   window.open(`https://wa.me/?text=${encodeURIComponent(full)}`, "_blank", "noopener");
   return "whatsapp" as const;
 }

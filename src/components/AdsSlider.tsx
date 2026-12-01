@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useBanners } from "@/hooks/useBanners";
 import { getUnsplashSrcSet } from "@/lib/responsive-images";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 interface Ad {
   id: string;
@@ -86,6 +87,11 @@ export function AdsSlider() {
           href={ad.href ?? "#"}
           target={ad.href ? "_blank" : undefined}
           rel="noopener noreferrer"
+          onClick={(event) => {
+            if (ad.href?.startsWith("https://wa.me/") && preventOfflineAction()) {
+              event.preventDefault();
+            }
+          }}
           className="absolute inset-0 block"
         >
           <img

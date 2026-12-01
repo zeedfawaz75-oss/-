@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { notifyAdminNewShop } from "@/lib/shops.functions";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 interface Props {
   open: boolean;
@@ -91,6 +92,7 @@ export function AddShopDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (preventOfflineAction()) return;
     setError(null);
 
     const phoneCheck = validatePhone(phone);
@@ -155,6 +157,7 @@ export function AddShopDialog({
       setSuccess(true);
       onCreated?.();
     } catch (err) {
+      if (preventOfflineAction()) return;
       setError(err instanceof Error ? err.message : "حدث خطأ غير متوقع");
     } finally {
       setSubmitting(false);
@@ -415,6 +418,10 @@ export function AddShopDialog({
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
+                  if (preventOfflineAction()) {
+                    e.target.value = "";
+                    return;
+                  }
                   if (!file.type.startsWith("image/")) {
                     setError("الملف المرفق ليس صورة صالحة.");
                     e.target.value = "";
@@ -440,6 +447,7 @@ export function AddShopDialog({
                     const url = await uploadShopImage(optimized, user.id);
                     setImageUrl(url);
                   } catch (err) {
+                    if (preventOfflineAction()) return;
                     setError(err instanceof Error ? err.message : "تعذّر رفع الصورة");
                   } finally {
                     setSubmitting(false);

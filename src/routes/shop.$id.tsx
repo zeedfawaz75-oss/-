@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import { notify } from "@/hooks/useNotifications";
 import { toWaNumber, waLink } from "@/lib/wa-notify";
 import { ShopBadges } from "@/components/ShopBadges";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 export const Route = createFileRoute("/shop/$id")({
   head: () => ({
@@ -156,6 +157,7 @@ function ShopPage() {
   };
 
   const handleMessage = () => {
+    if (preventOfflineAction()) return;
     if (!hasWa) return toast.error("لا يوجد رقم واتساب لهذا المحل");
     const text = `مرحباً، أنا مهتم بخدمات ${shop.name}.`;
     const url = waLink(shop.whatsapp, text) ?? waLink(shop.phone, text);
@@ -164,6 +166,7 @@ function ShopPage() {
   };
 
   const handleRate = async (n: number) => {
+    if (preventOfflineAction()) return;
     const res = await rate(n);
     if (res.needsAuth) return toast.error("سجّل الدخول لتقييم المحل");
     if (res.error) return toast.error(res.error);
@@ -338,6 +341,9 @@ function ShopPage() {
               href={hasWa ? `https://wa.me/${waNumber}` : undefined}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={(event) => {
+                if (preventOfflineAction()) event.preventDefault();
+              }}
               className={`inline-flex items-center justify-center gap-2 rounded-xl py-3 font-black text-sm text-white transition-smooth ${
                 hasWa ? "bg-[#25D366] hover:opacity-90" : "bg-muted cursor-not-allowed opacity-60"
               }`}

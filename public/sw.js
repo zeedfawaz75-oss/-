@@ -153,20 +153,31 @@ self.addEventListener("fetch", (event) => {
           }),
       );
     }
+    const navigationFallback = async () => {
+      if (isPublicRoute(url.pathname)) {
+        const shell = await caches.match(new URL("/", self.location.origin));
+        if (shell) return shell;
+      }
+      return (
+        (await caches.match(new URL(OFFLINE_PAGE, self.location.origin))) ??
+        new Response("غير متصل بالإنترنت", {
+          status: 503,
+          headers: { "Content-Type": "text/plain; charset=utf-8" },
+        })
+      );
+    };
     event.respondWith(
-      navigationPromise.catch(async () => {
-        if (isPublicRoute(url.pathname)) {
-          const shell = await caches.match(new URL("/", self.location.origin));
-          if (shell) return shell;
-        }
-        return (
-          (await caches.match(new URL(OFFLINE_PAGE, self.location.origin))) ??
-          new Response("غير متصل بالإنترنت", {
-            status: 503,
-            headers: { "Content-Type": "text/plain; charset=utf-8" },
-          })
-        );
-      }),
+      navigationPromise
+        .then((response) => {
+          if (
+            isPublicRoute(url.pathname) &&
+            (!response.ok || !response.headers.get("content-type")?.includes("text/html"))
+          ) {
+            return navigationFallback();
+          }
+          return response;
+        })
+        .catch(navigationFallback),
     );
     return;
   }

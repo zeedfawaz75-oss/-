@@ -15,6 +15,9 @@ The installed app caches its public app shell, same-origin build assets, icons,
 and a plain offline fallback page. API and Supabase responses are never handled
 by the service-worker cache. IndexedDB stores only validated public approved-shop
 and category data plus local favorites; public browse data expires after 30 days.
+Offline shop URLs fall back to the cached app shell and resolve shop details from
+approved local data when available. WhatsApp, rating/comment submissions, and
+shop creation or image uploads are blocked offline with a clear toast.
 The localStorage fallback uses the same restricted data keys. Favorite changes
 made offline are queued for the signed-in user's next verified connection.
 Signing out removes that account's local favorites, pending changes, and local

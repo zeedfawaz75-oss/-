@@ -20,6 +20,7 @@ import { APP_SHARE_TEXT, APP_URL } from "@/lib/share";
 import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP } from "@/lib/support";
 import { toast } from "sonner";
 import { refreshAppAndClearCache } from "@/lib/pwa";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 type HelpSubpage = "guide" | "faq" | "contact" | LegalPageSlug;
 
@@ -257,6 +258,9 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
                     href={`https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(SUPPORT_MESSAGE)}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={(event) => {
+                      if (preventOfflineAction()) event.preventDefault();
+                    }}
                     className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#25D366]/30 bg-[#25D366] p-3 text-white transition-smooth hover:brightness-95"
                   >
                     <span className="flex items-center gap-3">
@@ -344,6 +348,9 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
                 href={`https://wa.me/?text=${encodeURIComponent(APP_SHARE_TEXT)}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(event) => {
+                  if (preventOfflineAction()) event.preventDefault();
+                }}
                 className="flex items-center justify-center gap-2 rounded-lg border border-[#25D366]/30 bg-[#25D366] px-2 py-2 text-[11px] font-bold text-white transition-smooth hover:brightness-95"
               >
                 <MessageCircle size={15} />

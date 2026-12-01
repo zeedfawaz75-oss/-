@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
 import { legacyPhoneToEmail, normalizePhone, phoneToEmail } from "@/lib/phone-auth";
 import { sendWaNotification } from "@/lib/wa-notify";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -82,6 +83,7 @@ function AuthPage() {
   const reportLoginFailure = useServerFn(reportUnverifiedLoginFailure);
 
   const openAccountConfirmation = (identity: string, name: string) => {
+    if (preventOfflineAction()) return;
     const identityLabel = identity.includes("@") ? "البريد الإلكتروني" : "رقم الجوال";
     const message =
       `الاسم: ${name}\n${identityLabel}: ${identity}\n` +
@@ -557,6 +559,9 @@ function AuthPage() {
                   href={forgotWaLink}
                   target="_blank"
                   rel="noopener noreferrer"
+                  onClick={(event) => {
+                    if (preventOfflineAction()) event.preventDefault();
+                  }}
                   className="block w-full text-center bg-[#25D366] text-white rounded-xl py-2.5 font-bold shadow-soft"
                 >
                   💬 فتح واتساب الإدارة
