@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { toWaNumber } from "@/lib/wa-notify";
 
 const idSchema = z.object({ shopId: z.string().uuid() });
 const moderationSchema = z.object({
@@ -206,13 +207,21 @@ export const adminListShops = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const rows = data ?? [];
     const ownerIds = [...new Set(rows.map((row) => row.owner_id).filter(Boolean))];
+    const ownersWithoutShopContact = [
+      ...new Set(
+        rows
+          .filter((row) => !toWaNumber(row.whatsapp) && !toWaNumber(row.phone))
+          .map((row) => row.owner_id)
+          .filter(Boolean),
+      ),
+    ];
+    const ownerPhones = new Map<string, string>();
     const ownerShopCounts = new Map<string, number>();
     const rejectedOwnerIds = new Set<string>();
     const deletedOwnerIds = new Set<string>();
 
-    if (ownerIds.length) {
-      const [{ data: ownerShops }, { data: rejectedShops }, { data: deletedAudit }] =
-        await Promise.all([
+    const ownerQueriesPromise = ownerIds.length
+      ? Promise.all([
           supabaseAdmin.from("shops").select("owner_id").in("owner_id", ownerIds),
           supabaseAdmin
             .from("shops")
@@ -224,19 +233,34 @@ export const adminListShops = createServerFn({ method: "POST" })
             .select("owner_id")
             .in("owner_id", ownerIds)
             .eq("action", "deleted"),
-        ]);
+        ])
+      : Promise.resolve([null, null, null] as const);
+    const ownerPhoneQuery = Promise.all(
+      ownersWithoutShopContact.map(async (ownerId) => {
+        const { data, error } = await supabaseAdmin.auth.admin.getUserById(ownerId);
+        if (error) {
+          console.error("[Admin] Failed to load shop owner's contact number:", error.code);
+          return;
+        }
+        const metadataPhone = data.user.user_metadata?.phone;
+        const phone = data.user.phone ?? (typeof metadataPhone === "string" ? metadataPhone : null);
+        if (phone && toWaNumber(phone)) ownerPhones.set(ownerId, phone);
+      }),
+    );
+    const [ownerQueries] = await Promise.all([ownerQueriesPromise, ownerPhoneQuery]);
 
-      for (const row of ownerShops ?? []) {
-        ownerShopCounts.set(row.owner_id, (ownerShopCounts.get(row.owner_id) ?? 0) + 1);
-      }
-      for (const row of rejectedShops ?? []) rejectedOwnerIds.add(row.owner_id);
-      for (const row of deletedAudit ?? []) {
-        if (row.owner_id) deletedOwnerIds.add(row.owner_id);
-      }
+    const [ownerShops, rejectedShops, deletedAudit] = ownerQueries;
+    for (const row of ownerShops?.data ?? []) {
+      ownerShopCounts.set(row.owner_id, (ownerShopCounts.get(row.owner_id) ?? 0) + 1);
+    }
+    for (const row of rejectedShops?.data ?? []) rejectedOwnerIds.add(row.owner_id);
+    for (const row of deletedAudit?.data ?? []) {
+      if (row.owner_id) deletedOwnerIds.add(row.owner_id);
     }
 
     return rows.map((row) => ({
       ...row,
+      owner_phone: ownerPhones.get(row.owner_id) ?? null,
       owner_shop_count: ownerShopCounts.get(row.owner_id) ?? 1,
       has_rejected_shop: rejectedOwnerIds.has(row.owner_id),
       has_deleted_shop: deletedOwnerIds.has(row.owner_id),

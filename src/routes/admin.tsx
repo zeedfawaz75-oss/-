@@ -14,7 +14,7 @@ import { ShopThumb } from "@/components/ShopThumb";
 import { useAdmin } from "@/hooks/useAdmin";
 import { toast } from "sonner";
 import { toastFail } from "@/lib/toast-ar";
-import { sendWaNotification } from "@/lib/wa-notify";
+import { openWaLink, sendWaNotification, waNotificationLink } from "@/lib/wa-notify";
 
 const CategoriesManager = lazy(() =>
   import("@/components/admin/CategoriesManager").then((module) => ({
@@ -47,8 +47,9 @@ interface ShopRow {
   owner_id: string;
   name: string;
   description: string;
-  phone: string;
+  phone: string | null;
   whatsapp: string | null;
+  owner_phone?: string | null;
   address: string | null;
   sector_id: string;
   subsection_id: string;
@@ -77,6 +78,28 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "banners", label: "الإعلانات", icon: "📢" },
   { id: "broadcast", label: "إشعار عام", icon: "📣" },
 ];
+
+function shopWhatsAppLink(
+  shop: Pick<ShopRow, "whatsapp" | "phone" | "owner_phone">,
+  message: string,
+) {
+  return (
+    waNotificationLink(shop.whatsapp, message) ??
+    waNotificationLink(shop.phone, message) ??
+    waNotificationLink(shop.owner_phone, message)
+  );
+}
+
+function openPreparedWhatsApp(popup: Window | null, link: string | null) {
+  if (!popup || !link) return false;
+  try {
+    popup.location.href = link;
+    return true;
+  } catch {
+    popup.close();
+    return false;
+  }
+}
 
 function AdminPage() {
   const navigate = useNavigate();
@@ -142,8 +165,24 @@ function AdminPage() {
   }, [isAdmin]);
 
   const act = async (id: string, kind: "approve" | "reject" | "delete", reason = "") => {
+    const shop = shops.find((r) => r.id === id);
+    const title =
+      kind === "approve"
+        ? "تم اعتماد المحل ونشره ✓"
+        : kind === "reject"
+          ? "تم رفض المحل ✗"
+          : "تم حذف المحل 🗑";
+    const msg =
+      kind === "approve"
+        ? `حياكم الله، تم اعتماد محل ${shop?.name ?? ""} في دليل مأرب وأصبح ظاهرًا للباحثين والزوار. نسأل الله لكم التوفيق والبركة في رزقكم، ونتطلع لخدمتكم باستمرار.`
+        : kind === "reject"
+          ? `حياكم الله، نعتذر عن اعتماد طلب محل ${shop?.name ?? ""} في دليل مأرب حاليًا.\nالسبب: ${reason}\nنرجو منكم معالجة الملاحظة وإعادة إرسال الطلب أو التواصل معنا لنتمكن من اعتماده بكل سرور.`
+          : `حياكم الله، نحيطكم علمًا بأنه تم حذف سجل ${shop?.name ?? ""} من دليل مأرب.\nالسبب: ${reason}\nلأي استفسار أو مراجعة بخصوص السجل، يسعدنا تواصلكم معنا في أي وقت.`;
+    const preparedWhatsApp = shop ? shopWhatsAppLink(shop, msg) : null;
+    const popup = preparedWhatsApp ? window.open("about:blank", "_blank") : null;
+    if (popup) popup.opener = null;
+
     try {
-      const shop = shops.find((r) => r.id === id);
       const result =
         kind === "approve"
           ? await approveFn({ data: { shopId: id } })
@@ -151,32 +190,28 @@ function AdminPage() {
             ? await rejectFn({ data: { shopId: id, reason } })
             : await deleteFn({ data: { shopId: id, reason } });
       if (!result.ok) throw new Error("تعذّر تأكيد حفظ حالة المحل.");
-      const title =
-        kind === "approve"
-          ? "تم اعتماد المحل ونشره ✓"
-          : kind === "reject"
-            ? "تم رفض المحل ✗"
-            : "تم حذف المحل 🗑";
-      toast.success(title);
-      if (shop) {
-        const msg =
-          kind === "approve"
-            ? `حياكم الله، تم اعتماد محل ${shop.name} في دليل مأرب وأصبح ظاهرًا للباحثين والزوار. نسأل الله لكم التوفيق والبركة في رزقكم، ونتطلع لخدمتكم باستمرار.`
-            : kind === "reject"
-              ? `حياكم الله، نعتذر عن اعتماد طلب محل ${shop.name} في دليل مأرب حاليًا.\nالسبب: ${reason}\nنرجو منكم معالجة الملاحظة وإعادة إرسال الطلب أو التواصل معنا لنتمكن من اعتماده بكل سرور.`
-              : `حياكم الله، نحيطكم علمًا بأنه تم حذف سجل ${shop.name} من دليل مأرب.\nالسبب: ${reason}\nلأي استفسار أو مراجعة بخصوص السجل، يسعدنا تواصلكم معنا في أي وقت.`;
-        toast.success("إشعار جاهز للإرسال عبر واتساب", {
-          action: {
-            label: "إرسال 💬",
-            onClick: () => {
-              if (!sendWaNotification(shop.whatsapp, msg) && !sendWaNotification(shop.phone, msg))
-                toastFail("لا يوجد رقم واتساب لصاحب المحل");
+      if (preparedWhatsApp) {
+        if (openPreparedWhatsApp(popup, preparedWhatsApp)) {
+          toast.success(`${title} — فُتحت رسالة واتساب الجاهزة`);
+        } else {
+          toast.success(title, {
+            action: {
+              label: "فتح واتساب 💬",
+              onClick: () => {
+                if (!openWaLink(preparedWhatsApp)) {
+                  toast.error("حظر المتصفح فتح واتساب. اسمح بالنوافذ المنبثقة ثم أعد المحاولة.");
+                }
+              },
             },
-          },
-        });
+          });
+        }
+      } else {
+        toast.success(title);
+        if (shop) toast.error("تم الإجراء، لكن لم يتوفر رقم واتساب صالح للمحل أو لصاحبه.");
       }
       await load();
     } catch (err) {
+      popup?.close();
       const msg = err instanceof Error ? err.message : "خطأ";
       setError(msg);
       toastFail(msg);
@@ -476,14 +511,15 @@ function AdminPage() {
                         )}
                         {shop.status === "pending" && (
                           <button
-                            onClick={() =>
-                              sendWaNotification(
-                                shop.whatsapp ?? shop.phone,
+                            onClick={() => {
+                              const link = shopWhatsAppLink(
+                                shop,
                                 `مرحباً، بخصوص طلب المحل «${shop.name}» في دليل مأرب، نود التواصل معكم لمراجعة طلبكم.`,
-                              )
-                                ? toast.success("تم تجهيز رسالة واتساب")
-                                : toastFail("لا يوجد رقم واتساب لصاحب المحل")
-                            }
+                              );
+                              if (!link) return toastFail("لا يوجد رقم واتساب لصاحب المحل");
+                              if (openWaLink(link)) toast.success("تم فتح رسالة واتساب");
+                              else toast.error("حظر المتصفح فتح واتساب. اسمح بالنوافذ المنبثقة.");
+                            }}
                             className="bg-[#25D366] text-white rounded-lg px-3 py-1.5 text-xs font-bold"
                           >
                             💬 تواصل واتساب
