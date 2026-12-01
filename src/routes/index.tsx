@@ -765,6 +765,7 @@ function SectorsView({
               .map((s) => s.title.split("،")[0].split("(")[0].trim())
               .join(" • ");
             const image =
+              sector.image_url ??
               SECTOR_IMAGES[sector.id] ??
               "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=640&q=55";
             return (
@@ -776,14 +777,18 @@ function SectorsView({
               >
                 {/* Background image */}
                 <picture className="absolute inset-0 block h-full w-full">
-                  <source
-                    media="(max-width: 767px)"
-                    srcSet={getUnsplashSrcSet(image, [320, 400, 480, 640])}
-                    sizes="calc(100vw - 2rem)"
-                  />
+                  {!sector.image_url && (
+                    <source
+                      media="(max-width: 767px)"
+                      srcSet={getUnsplashSrcSet(image, [320, 400, 480, 640])}
+                      sizes="calc(100vw - 2rem)"
+                    />
+                  )}
                   <img
                     src={image}
-                    srcSet={getUnsplashSrcSet(image, [640, 960, 1280])}
+                    srcSet={
+                      sector.image_url ? undefined : getUnsplashSrcSet(image, [640, 960, 1280])
+                    }
                     sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
                     alt={sector.title}
                     loading="lazy"
@@ -815,7 +820,7 @@ function SectorsView({
                     {sector.title}
                   </h3>
                   <p className="text-xs sm:text-sm text-white/90 font-medium line-clamp-1 mb-3">
-                    {preview}
+                    {sector.description || preview}
                   </p>
                   <span className="inline-flex items-center gap-1.5 bg-white/95 on-light rounded-full px-3 py-1.5 text-xs font-black shadow-md">
                     تصفح القطاع
@@ -864,6 +869,11 @@ function SubSectionsView({
           <div className="flex-1">
             <p className="text-xs text-primary-foreground/75 mb-1">القطاع المختار</p>
             <h2 className="text-base sm:text-xl font-black leading-snug">{sector.title}</h2>
+            {sector.description && (
+              <p className="mt-1 text-sm leading-6 text-primary-foreground/80">
+                {sector.description}
+              </p>
+            )}
           </div>
         </div>
       </div>

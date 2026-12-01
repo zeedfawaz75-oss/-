@@ -75,7 +75,7 @@ const MODERATION_REASONS = [
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "overview", label: "نظرة عامة", icon: "📊" },
   { id: "shops", label: "المحلات", icon: "🏪" },
-  { id: "categories", label: "الأقسام", icon: "🗂" },
+  { id: "categories", label: "القطاعات", icon: "🗂" },
   { id: "users", label: "المستخدمون", icon: "👥" },
   { id: "banners", label: "الإعلانات", icon: "📢" },
   { id: "broadcast", label: "إشعار عام", icon: "📣" },
@@ -354,7 +354,7 @@ function AdminPage() {
                 { label: "إجمالي المحلات", value: overview?.totalShops ?? counts.all, icon: "🏪" },
                 { label: "طلبات مرفوضة", value: overview?.rejected ?? counts.rejected, icon: "⛔" },
                 { label: "التعليقات والتقييمات", value: overview?.reviews ?? 0, icon: "⭐" },
-                { label: "الأقسام والتصنيفات", value: overview?.categories ?? 0, icon: "🗂" },
+                { label: "القطاعات والأقسام الفرعية", value: overview?.categories ?? 0, icon: "🗂" },
               ].map((c) => (
                 <div
                   key={c.label}

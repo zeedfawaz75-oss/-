@@ -7,6 +7,7 @@ export interface CategoryRow {
   id: string;
   parent_id: string | null;
   title: string;
+  image_url?: string | null;
   icon: string | null;
   description: string | null;
   keywords: string[];
@@ -27,6 +28,9 @@ function isCategoryRows(value: unknown): value is CategoryRow[] {
         typeof row === "object" &&
         typeof row.id === "string" &&
         typeof row.title === "string" &&
+        (row.image_url === undefined ||
+          row.image_url === null ||
+          typeof row.image_url === "string") &&
         (row.parent_id === null || typeof row.parent_id === "string") &&
         (row.icon === null || typeof row.icon === "string") &&
         (row.description === null || typeof row.description === "string") &&
@@ -51,6 +55,8 @@ export function buildSectors(rows: CategoryRow[]): Sector[] {
     id: p.id,
     title: p.title,
     icon: p.icon ?? "📌",
+    description: p.description ?? undefined,
+    image_url: safeCategoryImageUrl(p.image_url) ?? undefined,
     keywords: p.keywords ?? [],
     subsections: rows
       .filter((r) => r.parent_id === p.id)
@@ -64,25 +70,51 @@ export function buildSectors(rows: CategoryRow[]): Sector[] {
   }));
 }
 
-export async function fetchCategoryRows(): Promise<CategoryRow[]> {
+function safeCategoryImageUrl(value: string | null | undefined): string | null {
+  if (!value || value.length > 2048) return null;
   try {
-    const { data, error } = await supabase
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchCategoryRows(): Promise<CategoryRow[]> {
+  const columns =
+    "id, parent_id, title, image_url, icon, description, keywords, sort_order, is_hidden";
+  const result = await supabase.from("categories").select(columns).order("sort_order");
+  let rows: CategoryRow[];
+  if (result.error) {
+    const missingImageColumn = /image_url.*(does not exist|schema cache)|column.*image_url/i.test(
+      result.error.message,
+    );
+    if (!missingImageColumn) {
+      const cached = await readCachedCategoryRows();
+      if (cached) return cached;
+      throw new Error(result.error.message);
+    }
+
+    const legacy = await supabase
       .from("categories")
       .select("id, parent_id, title, icon, description, keywords, sort_order, is_hidden")
-      .order("sort_order", { ascending: true });
-    if (error) throw new Error(error.message);
-    const rows = (data ?? []) as CategoryRow[];
-    try {
-      await putOfflineData(CATEGORY_ROWS_OFFLINE_KEY, rows);
-    } catch {
-      // The bundled directory remains available if browser storage is unavailable.
+      .order("sort_order");
+    if (legacy.error) {
+      const cached = await readCachedCategoryRows();
+      if (cached) return cached;
+      throw new Error(legacy.error.message);
     }
-    return rows;
-  } catch (error) {
-    const cached = await readCachedCategoryRows();
-    if (cached) return cached;
-    throw error;
+    rows = (legacy.data ?? []).map((row) => ({ ...row, image_url: null })) as CategoryRow[];
+  } else {
+    rows = (result.data ?? []) as CategoryRow[];
   }
+
+  try {
+    await putOfflineData(CATEGORY_ROWS_OFFLINE_KEY, rows);
+  } catch {
+    // The bundled directory remains available if browser storage is unavailable.
+  }
+  return rows;
 }
 
 /**
@@ -93,12 +125,20 @@ export function useCategories() {
   const [rows, setRows] = useState<CategoryRow[] | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (): Promise<CategoryRow[] | null> => {
     setLoading(true);
     try {
-      setRows(await fetchCategoryRows());
+      const nextRows = await fetchCategoryRows();
+      setRows(nextRows);
+      window.dispatchEvent(
+        new CustomEvent(OFFLINE_PUBLIC_SYNC_EVENT, {
+          detail: { categories: nextRows },
+        }),
+      );
+      return nextRows;
     } catch {
       setRows(null);
+      return null;
     } finally {
       setLoading(false);
     }

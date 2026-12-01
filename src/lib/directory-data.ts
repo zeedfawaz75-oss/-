@@ -9,6 +9,8 @@ export interface Sector {
   id: string;
   title: string;
   icon: string;
+  description?: string;
+  image_url?: string;
   keywords: string[];
   subsections: SubSection[];
 }

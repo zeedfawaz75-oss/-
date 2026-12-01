@@ -28,6 +28,15 @@ Signing out removes that account's local favorites, pending changes, and local
 notifications. Admin data and moderation permissions are never taken from an
 offline cache, and no database migration is needed for this feature.
 
+### Sector management
+
+Sector background images require applying
+`supabase/migrations/20261202015500_add_category_sector_images.sql` to Supabase.
+The migration adds a nullable image URL column, a public-read/admin-write image
+bucket, and a database guard against deleting categories linked to shops. It does
+not modify existing category or shop data; until applied, category text management
+continues using the existing schema, while image uploads remain unavailable.
+
 ### Security event alerts
 
 Apply the SQL migration in `supabase/migrations/20261126050000_security_event_alerts.sql`

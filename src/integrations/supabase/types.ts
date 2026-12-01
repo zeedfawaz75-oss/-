@@ -102,6 +102,7 @@ export type Database = {
         Row: {
           created_at: string;
           description: string | null;
+          image_url: string | null;
           icon: string | null;
           id: string;
           is_hidden: boolean;
@@ -114,6 +115,7 @@ export type Database = {
         Insert: {
           created_at?: string;
           description?: string | null;
+          image_url?: string | null;
           icon?: string | null;
           id: string;
           is_hidden?: boolean;
@@ -126,6 +128,7 @@ export type Database = {
         Update: {
           created_at?: string;
           description?: string | null;
+          image_url?: string | null;
           icon?: string | null;
           id?: string;
           is_hidden?: boolean;
