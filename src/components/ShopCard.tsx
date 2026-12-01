@@ -10,15 +10,16 @@ import { notify } from "@/hooks/useNotifications";
 import { smartShare, shopUrl } from "@/lib/share";
 import { toast } from "sonner";
 import { toWaNumber } from "@/lib/wa-notify";
+import { ShopBadges } from "@/components/ShopBadges";
 
 export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: boolean }) {
   const hasPhone = !!shop.phone?.trim();
   const waNumber = toWaNumber(shop.whatsapp) ?? toWaNumber(shop.phone);
   const hasWa = !!waNumber;
-  const open = isShopOpenNow(shop);
+  const isOpen = isShopOpenNow(shop);
   const isFeatured = (shop.rating ?? 0) >= 4.5;
 
-  const { isFav, toggle: toggleFav, needsAuth } = useFavorites();
+  const { isFav, toggle: toggleFav } = useFavorites();
   const { userRating, rate } = useShopRating(shop.id);
   const imageSrc = useResponsiveShopThumbnail(shop.image_url);
   const displayRating = userRating > 0 ? userRating : Math.round(shop.rating);
@@ -47,14 +48,12 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
     setPopHeart(true);
     setTimeout(() => setPopHeart(false), 300);
     const res = await toggleFav(shop.id);
-    if (res && "needsAuth" in res && res.needsAuth) {
-      toast.error("سجّل الدخول لإضافة المحل إلى المفضلة");
-      return;
-    }
+    if ("error" in res) return toast.error(res.error);
     notify(
       fav ? `أُزيل «${shop.name}» من المفضلة` : `أُضيف «${shop.name}» للمفضلة`,
       fav ? "💔" : "❤️",
     );
+    if (res.warning) toast.warning(res.warning);
   };
 
   const handleShare = async (e: React.MouseEvent) => {
@@ -100,9 +99,7 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
         <button
           onClick={handleToggleFav}
           aria-label={fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
-          title={
-            needsAuth ? "سجّل الدخول لحفظ المفضلة" : fav ? "إزالة من المفضلة" : "إضافة للمفضلة"
-          }
+          title={fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
           className={`absolute top-2 left-2 w-9 h-9 grid place-items-center rounded-full backdrop-blur-sm shadow-md transition-all duration-200 ${
             fav ? "bg-emergency text-white" : "bg-white/90 text-emergency hover:bg-white"
           } ${popHeart ? "scale-125" : "scale-100"}`}
@@ -110,24 +107,11 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
           <span className="text-lg leading-none">{fav ? "❤" : "♡"}</span>
         </button>
 
-        {/* Badges — top-right */}
-        <div className="absolute top-2 right-2 flex flex-col gap-1 items-end">
-          <span
-            className={`inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full backdrop-blur-sm shadow-sm ${
-              open ? "bg-primary/95 text-primary-foreground" : "bg-black/60 text-white"
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${open ? "bg-white animate-pulse" : "bg-white/60"}`}
-            />
-            {open ? "مفتوح الآن" : "مغلق"}
-          </span>
-          {isFeatured && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-gold-gradient text-gold-foreground shadow-sm">
-              ⭐ مميّز
-            </span>
-          )}
-        </div>
+        <ShopBadges
+          isOpen={isOpen}
+          isFeatured={isFeatured}
+          className="top-2 right-2 max-w-[calc(100%-3.5rem)]"
+        />
       </div>
 
       <div className="p-4 flex flex-col flex-1">

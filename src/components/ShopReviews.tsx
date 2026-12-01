@@ -29,7 +29,15 @@ const Stars = ({ value }: { value: number }) => (
   </span>
 );
 
-export function ShopReviews({ shopId, shopName }: { shopId: string; shopName: string }) {
+export function ShopReviews({
+  shopId,
+  shopName,
+  averageRating,
+}: {
+  shopId: string;
+  shopName: string;
+  averageRating: number;
+}) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [ratingCount, setRatingCount] = useState(0);
   const [commentCount, setCommentCount] = useState(0);
@@ -208,6 +216,7 @@ export function ShopReviews({ shopId, shopName }: { shopId: string; shopName: st
           className="flex flex-wrap justify-end gap-2 text-xs font-bold text-muted-foreground"
           aria-live="polite"
         >
+          {ratingCount > 0 && <span>{averageRating.toFixed(1)} ★</span>}
           <span>{ratingCount} تقييم</span>
           <span>{commentCount} تعليق</span>
         </div>

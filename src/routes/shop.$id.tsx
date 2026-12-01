@@ -17,6 +17,7 @@ import { smartShare, shopUrl } from "@/lib/share";
 import { toast } from "sonner";
 import { notify } from "@/hooks/useNotifications";
 import { toWaNumber, waLink } from "@/lib/wa-notify";
+import { ShopBadges } from "@/components/ShopBadges";
 
 export const Route = createFileRoute("/shop/$id")({
   head: () => ({
@@ -52,7 +53,7 @@ function ShopPage() {
     };
   }, [id]);
 
-  const { isFav, toggle: toggleFav, needsAuth } = useFavorites();
+  const { isFav, toggle: toggleFav } = useFavorites();
   const { userRating, rate } = useShopRating(id);
 
   useEffect(() => {
@@ -141,12 +142,12 @@ function ShopPage() {
     setPopHeart(true);
     setTimeout(() => setPopHeart(false), 300);
     const res = await toggleFav(shop.id);
-    if (res && "needsAuth" in res && res.needsAuth)
-      return toast.error("سجّل الدخول لإضافة المحل إلى المفضلة");
+    if ("error" in res) return toast.error(res.error);
     notify(
       fav ? `أُزيل «${shop.name}» من المفضلة` : `أُضيف «${shop.name}» للمفضلة`,
       fav ? "💔" : "❤️",
     );
+    if (res.warning) toast.warning(res.warning);
   };
 
   const handleShare = async () => {
@@ -223,7 +224,7 @@ function ShopPage() {
         <button
           onClick={handleToggleFav}
           aria-label={fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
-          title={needsAuth ? "سجّل الدخول لحفظ المفضلة" : ""}
+          title={fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
           className={`absolute top-3 left-3 w-11 h-11 grid place-items-center rounded-full backdrop-blur-sm shadow-lg transition-all duration-200 ${
             fav ? "bg-emergency text-white" : "bg-white/95 text-emergency"
           } ${popHeart ? "scale-125" : "scale-100"}`}
@@ -231,24 +232,12 @@ function ShopPage() {
           <span className="text-xl leading-none">{fav ? "❤" : "♡"}</span>
         </button>
 
-        {/* Badges */}
-        <div className="absolute bottom-3 right-3 flex gap-1.5 flex-wrap justify-end">
-          <span
-            className={`inline-flex items-center gap-1 text-xs font-black px-3 py-1 rounded-full backdrop-blur-sm shadow ${
-              open ? "bg-primary text-primary-foreground" : "bg-black/70 text-white"
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${open ? "bg-white animate-pulse" : "bg-white/60"}`}
-            />
-            {open ? "مفتوح الآن" : "مغلق"}
-          </span>
-          {isFeatured && (
-            <span className="inline-flex items-center gap-1 text-xs font-black px-3 py-1 rounded-full bg-gold-gradient text-gold-foreground shadow">
-              ⭐ مميّز
-            </span>
-          )}
-        </div>
+        <ShopBadges
+          isOpen={open}
+          isFeatured={isFeatured}
+          detail
+          className="bottom-3 right-3 left-3"
+        />
       </div>
 
       <div className="max-w-3xl mx-auto px-4 -mt-6 relative">
@@ -434,7 +423,7 @@ function ShopPage() {
         )}
 
         {/* Reviews & comments */}
-        <ShopReviews shopId={shop.id} shopName={shop.name} />
+        <ShopReviews shopId={shop.id} shopName={shop.name} averageRating={shop.rating} />
       </div>
 
       <BookingDialog shop={shop} open={bookingOpen} onClose={() => setBookingOpen(false)} />

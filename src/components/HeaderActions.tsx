@@ -15,6 +15,7 @@ import { fetchApprovedShops, readCachedApprovedShops, type Shop } from "@/lib/sh
 import { supabase } from "@/integrations/supabase/client";
 import { sendWaNotification } from "@/lib/wa-notify";
 import type { User } from "@supabase/supabase-js";
+import { toast } from "sonner";
 
 const AccountSettingsDialog = lazy(() =>
   import("@/components/AccountSettingsDialog").then((module) => ({
@@ -87,7 +88,7 @@ export function HeaderActions() {
   const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const barRef = useRef<HTMLDivElement>(null);
   const { isAdmin } = useAdmin();
-  const { favs } = useFavorites();
+  const { favs, syncError: favoritesSyncError, syncWarning: favoritesSyncWarning } = useFavorites();
   const favCount = Object.keys(favs).length;
   const { dark, toggle: toggleDark } = useDarkMode();
   const [user, setUser] = useState<User | null>(null);
@@ -100,6 +101,18 @@ export function HeaderActions() {
   const pendingFn = useServerFn(adminPendingCount);
 
   const favoriteShops = useMemo(() => shops.filter((s) => favs[s.id]), [shops, favs]);
+
+  useEffect(() => {
+    if (favoritesSyncError) {
+      toast.error(`تعذّرت مزامنة المفضلة مع الحساب: ${favoritesSyncError}`);
+    }
+  }, [favoritesSyncError]);
+
+  useEffect(() => {
+    if (favoritesSyncWarning) {
+      toast.warning(`تمت مزامنة المفضلة، مع ملاحظة: ${favoritesSyncWarning}`);
+    }
+  }, [favoritesSyncWarning]);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => setUser(data.user));
