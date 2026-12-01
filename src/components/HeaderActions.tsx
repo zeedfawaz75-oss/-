@@ -371,7 +371,10 @@ export function HeaderActions() {
         ) : (
           <button
             type="button"
-            onClick={() => setLoginConfirmOpen(true)}
+            onClick={() => {
+              if (preventOfflineAction()) return;
+              setLoginConfirmOpen(true);
+            }}
             aria-label="تسجيل الدخول"
             title="تسجيل الدخول"
             className={`${ICON_BTN} !bg-muted text-foreground border-white/10 hover:!bg-muted/80`}
@@ -480,7 +483,13 @@ export function HeaderActions() {
               </button>
               <Link
                 to="/auth"
-                onClick={() => setLoginConfirmOpen(false)}
+                onClick={(event) => {
+                  if (preventOfflineAction()) {
+                    event.preventDefault();
+                    return;
+                  }
+                  setLoginConfirmOpen(false);
+                }}
                 className="flex-1 bg-gold-gradient text-gold-foreground rounded-xl py-2.5 font-bold text-center hover:opacity-90 transition-smooth"
               >
                 موافق

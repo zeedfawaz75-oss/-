@@ -200,7 +200,10 @@ export function AddShopDialog({
               يجب إنشاء حساب أو تسجيل الدخول لإضافة محلك.
             </p>
             <button
-              onClick={() => navigate({ to: "/auth" })}
+              onClick={() => {
+                if (preventOfflineAction()) return;
+                navigate({ to: "/auth" });
+              }}
               className="bg-gold-gradient text-gold-foreground rounded-xl px-6 py-2 font-bold"
             >
               تسجيل الدخول / إنشاء حساب

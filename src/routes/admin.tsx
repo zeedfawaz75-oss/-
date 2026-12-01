@@ -259,7 +259,10 @@ function AdminPage() {
           <h1 className="font-black text-xl">لوحة الإدارة</h1>
           <p className="text-sm text-muted-foreground">يجب تسجيل الدخول أولاً بحساب مسؤول.</p>
           <button
-            onClick={() => navigate({ to: "/auth" })}
+            onClick={() => {
+              if (preventOfflineAction()) return;
+              navigate({ to: "/auth" });
+            }}
             className="w-full bg-gold-gradient text-gold-foreground rounded-xl py-2.5 font-bold"
           >
             تسجيل الدخول

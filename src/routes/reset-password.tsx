@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { preventOfflineAction } from "@/lib/offline-actions";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
@@ -40,6 +41,7 @@ function ResetPasswordPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (preventOfflineAction()) return;
     setError(null);
     if (password.length < 12) {
       setError("كلمة المرور يجب أن تكون 12 حرفًا على الأقل.");
@@ -71,7 +73,13 @@ function ResetPasswordPage() {
         {!ready ? (
           <div className="p-6 text-sm text-muted-foreground text-center space-y-3">
             <p>افتح هذه الصفحة من رابط إعادة التعيين المُرسل إلى بريدك الإلكتروني.</p>
-            <Link to="/auth" className="block text-primary font-bold">
+            <Link
+              to="/auth"
+              onClick={(event) => {
+                if (preventOfflineAction()) event.preventDefault();
+              }}
+              className="block text-primary font-bold"
+            >
               ← العودة لتسجيل الدخول
             </Link>
           </div>
@@ -126,6 +134,9 @@ function ResetPasswordPage() {
             <button
               type="submit"
               disabled={loading}
+              onClick={(event) => {
+                if (preventOfflineAction()) event.preventDefault();
+              }}
               className="w-full bg-gold-gradient text-gold-foreground rounded-xl py-3 font-bold shadow-gold disabled:opacity-50"
             >
               {loading ? "..." : "حفظ كلمة المرور"}

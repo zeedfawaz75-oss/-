@@ -104,6 +104,7 @@ function AuthPage() {
 
   const sendResetLink = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (preventOfflineAction()) return;
     setResetMsg(null);
     setResetErr(null);
     if (identityMethod === "email") {
@@ -157,6 +158,7 @@ function AuthPage() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (preventOfflineAction()) return;
     setError(null);
     setInfo(null);
     setAccountConfirmation(null);
@@ -436,6 +438,9 @@ function AuthPage() {
           <button
             type="submit"
             disabled={loading}
+            onClick={(event) => {
+              if (preventOfflineAction()) event.preventDefault();
+            }}
             className="w-full bg-gold-gradient text-gold-foreground rounded-xl py-3 font-bold shadow-gold disabled:opacity-50"
           >
             {loading ? "..." : mode === "signin" ? "دخول" : "إنشاء حساب"}
@@ -530,6 +535,9 @@ function AuthPage() {
                 <button
                   type="submit"
                   disabled={resetLoading}
+                  onClick={(event) => {
+                    if (preventOfflineAction()) event.preventDefault();
+                  }}
                   className="w-full bg-gold-gradient text-gold-foreground rounded-xl py-2.5 font-bold shadow-gold disabled:opacity-50"
                 >
                   {resetLoading
