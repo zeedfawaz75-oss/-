@@ -123,6 +123,8 @@ export function useFavorites() {
   useEffect(() => {
     let cancelled = false;
     let generation = 0;
+    let sessionCheckFinished = false;
+    let pendingAuthUser: User | null | undefined;
 
     const applyUser = async (nextUser: User | null) => {
       const currentGeneration = ++generation;
@@ -163,22 +165,21 @@ export function useFavorites() {
       .getUser()
       .then(({ data, error }) => {
         if (error) throw error;
-        if (!cancelled) void applyUser(data.user);
-      })
-      .catch((error: unknown) => {
         if (cancelled) return;
-        console.error(
-          "[Favorites] Failed to identify the current account:",
-          error instanceof Error ? error.message : "unknown error",
-        );
-        setSyncError("تعذّر التحقق من الحساب؛ ستبقى المفضلة محفوظة محليًا مؤقتًا.");
-        void applyUser(null).then(() => {
-          if (!cancelled)
-            setSyncError("تعذّر التحقق من الحساب؛ ستبقى المفضلة محفوظة محليًا مؤقتًا.");
-        });
+        sessionCheckFinished = true;
+        void applyUser(pendingAuthUser === undefined ? data.user : pendingAuthUser);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        sessionCheckFinished = true;
+        void applyUser(null);
       });
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!sessionCheckFinished) {
+        if (event !== "INITIAL_SESSION") pendingAuthUser = session?.user ?? null;
+        return;
+      }
       void applyUser(session?.user ?? null);
     });
 
