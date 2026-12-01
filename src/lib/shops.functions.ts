@@ -99,16 +99,6 @@ export const adminApproveShop = createServerFn({ method: "POST" })
     if (!approved || approved.status !== "approved") {
       throw new Error("تعذّر تأكيد اعتماد المحل في قاعدة البيانات.");
     }
-    const { error: notificationError } = await supabaseAdmin.from("notifications").insert({
-      user_id: approved.owner_id,
-      type: "shop_approved",
-      title: "تم اعتماد محلك 🎉",
-      body: `حياكم الله، تم اعتماد محل ${approved.name} في دليل مأرب وأصبح ظاهرًا للباحثين والزوار. نسأل الله لكم التوفيق والبركة في رزقكم، ونتطلع لخدمتكم باستمرار.`,
-      shop_id: approved.id,
-    });
-    if (notificationError) {
-      console.error("[Admin] Failed to notify shop owner:", notificationError.code);
-    }
     await sendWhatsAppWebhook({
       event: "shop_approved",
       shop_id: approved.id,

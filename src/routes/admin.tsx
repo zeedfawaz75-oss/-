@@ -169,7 +169,7 @@ function AdminPage() {
           action: {
             label: "إرسال 💬",
             onClick: () => {
-              if (!sendWaNotification(shop.phone ?? shop.whatsapp, msg))
+              if (!sendWaNotification(shop.whatsapp, msg) && !sendWaNotification(shop.phone, msg))
                 toastFail("لا يوجد رقم واتساب لصاحب المحل");
             },
           },

@@ -12,6 +12,7 @@ import { reportUnverifiedLoginFailure, isStrongPassword } from "@/lib/auth-secur
 import { toast } from "sonner";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
 import { legacyPhoneToEmail, normalizePhone, phoneToEmail } from "@/lib/phone-auth";
+import { sendWaNotification } from "@/lib/wa-notify";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -64,6 +65,10 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  const [accountConfirmation, setAccountConfirmation] = useState<{
+    identity: string;
+    fullName: string;
+  } | null>(null);
   const [forgotOpen, setForgotOpen] = useState(false);
   const [resetPhone, setResetPhone] = useState("");
   const [resetName, setResetName] = useState("");
@@ -75,6 +80,25 @@ function AuthPage() {
   const runIdentityCheck = useServerFn(checkExistingIdentity);
   const runPhoneRegistration = useServerFn(registerWithPhone);
   const reportLoginFailure = useServerFn(reportUnverifiedLoginFailure);
+
+  const openAccountConfirmation = (identity: string, name: string) => {
+    const identityLabel = identity.includes("@") ? "البريد الإلكتروني" : "رقم الجوال";
+    const message =
+      `الاسم: ${name}\n${identityLabel}: ${identity}\n` +
+      "أرجو تأكيد استلام طلب إنشاء حسابي يدويًا.";
+    if (!sendWaNotification(SUPPORT_WHATSAPP, "تأكيد إنشاء حساب جديد", message)) {
+      toast.error("تعذّر فتح واتساب الإدارة.");
+    }
+  };
+
+  const showAccountCreatedToast = (identity: string, name: string) => {
+    toast.success("تم إنشاء الحساب وتسجيل الدخول ✅", {
+      action: {
+        label: "تأكيد عبر واتساب 💬",
+        onClick: () => openAccountConfirmation(identity, name),
+      },
+    });
+  };
 
   const sendResetLink = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,6 +157,7 @@ function AuthPage() {
     e.preventDefault();
     setError(null);
     setInfo(null);
+    setAccountConfirmation(null);
     const identity = phone.trim();
     const isEmail = identityMethod === "email";
     const digits = identity.replace(/\D/g, "");
@@ -168,10 +193,11 @@ function AuthPage() {
           if (signUpError) throw signUpError;
           if (!data.session) {
             setInfo("تم إنشاء الحساب. تحقق من بريدك لتأكيده، ثم سجّل الدخول.");
+            setAccountConfirmation({ identity: email, fullName: fullName.trim() });
             setMode("signin");
             return;
           }
-          toast.success("تم إنشاء الحساب وتسجيل الدخول ✅");
+          showAccountCreatedToast(email, fullName.trim());
           navigate({ to: "/" });
           return;
         }
@@ -245,9 +271,10 @@ function AuthPage() {
         if (signInRes.error) {
           void reportLoginFailure({ data: {} }).catch(() => undefined);
           setInfo("تم إنشاء الحساب بنجاح. يمكنك الآن تسجيل الدخول برقم جوالك.");
+          setAccountConfirmation({ identity: normalizedPhone, fullName: fullName.trim() });
           setMode("signin");
         } else {
-          toast.success("تم إنشاء الحساب وتسجيل الدخول ✅");
+          showAccountCreatedToast(normalizedPhone, fullName.trim());
           navigate({ to: "/" });
         }
       } else {
@@ -391,6 +418,17 @@ function AuthPage() {
             <p className="text-sm text-primary bg-primary/10 border border-primary/30 rounded-xl p-2">
               {info}
             </p>
+          )}
+          {accountConfirmation && (
+            <button
+              type="button"
+              onClick={() =>
+                openAccountConfirmation(accountConfirmation.identity, accountConfirmation.fullName)
+              }
+              className="w-full rounded-xl border border-[#25D366]/40 bg-[#25D366]/10 px-4 py-2.5 text-sm font-bold text-foreground hover:bg-[#25D366]/15"
+            >
+              💬 فتح واتساب لتأكيد الحساب يدويًا
+            </button>
           )}
 
           <button

@@ -7,7 +7,7 @@ import {
   type Shop,
   type ShopBankDetails,
 } from "@/lib/shops";
-import { BOOKING_SECTORS, findSector, findSubsection } from "@/lib/directory-data";
+import { findSector, findSubsection } from "@/lib/directory-data";
 import { BookingDialog } from "@/components/BookingDialog";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useShopRating } from "@/hooks/useShopRating";
@@ -16,6 +16,7 @@ import { ShopReviews } from "@/components/ShopReviews";
 import { smartShare, shopUrl } from "@/lib/share";
 import { toast } from "sonner";
 import { notify } from "@/hooks/useNotifications";
+import { toWaNumber, waLink } from "@/lib/wa-notify";
 
 export const Route = createFileRoute("/shop/$id")({
   head: () => ({
@@ -117,9 +118,9 @@ function ShopPage() {
   const open = isShopOpenNow(shop);
   const isFeatured = (shop.rating ?? 0) >= 4.5;
   const hasPhone = !!shop.phone?.trim();
-  const hasWa = !!(shop.whatsapp?.trim() || shop.phone?.trim());
-  const waNumber = (shop.whatsapp || shop.phone || "").replace(/\D/g, "");
-  const showBooking = BOOKING_SECTORS.has(shop.sector_id) && hasWa;
+  const waNumber = toWaNumber(shop.whatsapp) ?? toWaNumber(shop.phone);
+  const hasWa = !!waNumber;
+  const showBooking = hasWa;
   const displayRating = userRating > 0 ? userRating : Math.round(shop.rating);
   const sector = findSector(shop.sector_id);
   const sub = findSubsection(shop.sector_id, shop.subsection_id);
@@ -155,7 +156,9 @@ function ShopPage() {
 
   const handleMessage = () => {
     if (!hasWa) return toast.error("لا يوجد رقم واتساب لهذا المحل");
-    const url = `https://wa.me/${waNumber}?text=${encodeURIComponent(`مرحباً، أنا مهتم بخدمات ${shop.name}.`)}`;
+    const text = `مرحباً، أنا مهتم بخدمات ${shop.name}.`;
+    const url = waLink(shop.whatsapp, text) ?? waLink(shop.phone, text);
+    if (!url) return toast.error("لا يوجد رقم واتساب صالح لهذا المحل");
     window.open(url, "_blank", "noopener");
   };
 
@@ -383,6 +386,17 @@ function ShopPage() {
             </button>
           </div>
 
+          {/* Primary: Book Service */}
+          {showBooking && (
+            <button
+              onClick={() => setBookingOpen(true)}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-4 font-black text-base text-white shadow-elegant hover:opacity-95 transition-smooth"
+              style={{ background: "linear-gradient(135deg,#ff8a00 0%,#e94e1b 100%)" }}
+            >
+              🗓️ احجز خدمة
+            </button>
+          )}
+
           {/* Row 3: Rate (Gold) */}
           <button
             onClick={() => handleRate(userRating >= 5 ? 5 : (userRating || 4) + 1)}
@@ -390,17 +404,6 @@ function ShopPage() {
           >
             ⭐ قيّم المحل
           </button>
-
-          {/* Primary: Book Service — full-width orange gradient */}
-          {showBooking && (
-            <button
-              onClick={() => setBookingOpen(true)}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-4 font-black text-base text-white shadow-elegant hover:opacity-95 transition-smooth"
-              style={{ background: "linear-gradient(135deg,#ff8a00 0%,#e94e1b 100%)" }}
-            >
-              🗓️ احجز الخدمة الآن
-            </button>
-          )}
         </div>
 
         {/* Bank details */}

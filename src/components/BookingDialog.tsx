@@ -1,6 +1,7 @@
 import { ModalCloseButton } from "@/components/ModalCloseButton";
 import { useState } from "react";
 import type { Shop } from "@/lib/shops";
+import { waLink } from "@/lib/wa-notify";
 
 interface Props {
   shop: Shop;
@@ -34,8 +35,8 @@ export function BookingDialog({ shop, open, onClose }: Props) {
       `📝 التفاصيل: ${details.trim()}\n\n` +
       `يرجى تأكيد الموعد. شكراً لكم.`;
 
-    const wa = (shop.whatsapp || shop.phone).replace(/\D/g, "");
-    const url = `https://wa.me/${wa}?text=${encodeURIComponent(msg)}`;
+    const url = waLink(shop.whatsapp, msg) ?? waLink(shop.phone, msg);
+    if (!url) return setError("لا يتوفر رقم واتساب صالح للتواصل مع المحل.");
     window.open(url, "_blank", "noopener");
     onClose();
   };

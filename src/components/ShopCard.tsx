@@ -9,11 +9,12 @@ import { useResponsiveShopThumbnail } from "@/hooks/useStorageImage";
 import { notify } from "@/hooks/useNotifications";
 import { smartShare, shopUrl } from "@/lib/share";
 import { toast } from "sonner";
+import { toWaNumber } from "@/lib/wa-notify";
 
 export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: boolean }) {
   const hasPhone = !!shop.phone?.trim();
-  const hasWa = !!(shop.whatsapp?.trim() || shop.phone?.trim());
-  const waNumber = (shop.whatsapp || shop.phone || "").replace(/\D/g, "");
+  const waNumber = toWaNumber(shop.whatsapp) ?? toWaNumber(shop.phone);
+  const hasWa = !!waNumber;
   const open = isShopOpenNow(shop);
   const isFeatured = (shop.rating ?? 0) >= 4.5;
 
@@ -204,6 +205,14 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
             ↗
           </button>
         </div>
+
+        <Link
+          to="/shop/$id"
+          params={{ id: shop.id }}
+          className="mt-2 w-full inline-flex items-center justify-center rounded-xl border border-primary/30 bg-primary/10 px-4 py-2.5 text-sm font-black text-primary hover:bg-primary/15 transition-smooth"
+        >
+          تصفح المحل
+        </Link>
 
         {showBooking && (
           <button

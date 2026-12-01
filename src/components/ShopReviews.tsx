@@ -31,9 +31,15 @@ const Stars = ({ value }: { value: number }) => (
 
 export function ShopReviews({ shopId, shopName }: { shopId: string; shopName: string }) {
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [ratingCount, setRatingCount] = useState(0);
+  const [commentCount, setCommentCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [myReview, setMyReview] = useState<Review | null>(null);
+  const [userReviewLoading, setUserReviewLoading] = useState(true);
+  const [userReviewError, setUserReviewError] = useState<string | null>(null);
+  const [editingReview, setEditingReview] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [stars, setStars] = useState(0);
   const [hover, setHover] = useState(0);
@@ -42,21 +48,44 @@ export function ShopReviews({ shopId, shopName }: { shopId: string; shopName: st
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("public_ratings")
-      .select("id,rating,comment,author_name,created_at")
-      .eq("shop_id", shopId)
-      .order("created_at", { ascending: false })
-      .limit(50);
-    if (error) {
-      console.error("[ShopReviews] Failed to load public ratings:", error.code);
+    try {
+      const [reviewResult, ratingCountResult, commentCountResult] = await Promise.all([
+        supabase
+          .from("public_ratings")
+          .select("id,rating,comment,author_name,created_at")
+          .eq("shop_id", shopId)
+          .order("created_at", { ascending: false })
+          .limit(50),
+        supabase
+          .from("public_ratings")
+          .select("id", { count: "exact", head: true })
+          .eq("shop_id", shopId),
+        supabase
+          .from("public_ratings")
+          .select("id", { count: "exact", head: true })
+          .eq("shop_id", shopId)
+          .not("comment", "is", null)
+          .neq("comment", ""),
+      ]);
+      const error = reviewResult.error ?? ratingCountResult.error ?? commentCountResult.error;
+      if (error) {
+        console.error("[ShopReviews] Failed to load public ratings:", error.code);
+        setLoadError("تعذّر تحميل التقييمات الآن. تحقق من اتصالك وحاول مجدداً.");
+        return;
+      }
+      setLoadError(null);
+      setReviews((reviewResult.data ?? []) as unknown as Review[]);
+      setRatingCount(ratingCountResult.count ?? 0);
+      setCommentCount(commentCountResult.count ?? 0);
+    } catch (error) {
+      console.error(
+        "[ShopReviews] Failed to load public ratings:",
+        error instanceof Error ? error.message : "unknown error",
+      );
       setLoadError("تعذّر تحميل التقييمات الآن. تحقق من اتصالك وحاول مجدداً.");
+    } finally {
       setLoading(false);
-      return;
     }
-    setLoadError(null);
-    setReviews((data ?? []) as unknown as Review[]);
-    setLoading(false);
   }, [shopId]);
 
   useEffect(() => {
@@ -70,32 +99,68 @@ export function ShopReviews({ shopId, shopName }: { shopId: string; shopName: st
       setUserId(uid);
       const name = (meta?.full_name as string) || (meta?.name as string) || "";
       setDisplayName(name);
-      if (!uid) return;
-      const { data } = await supabase
-        .from("ratings")
-        .select("rating,comment,author_name")
-        .eq("shop_id", shopId)
-        .eq("user_id", uid)
-        .maybeSingle();
-      if (cancelled || !data) return;
-      setStars(data.rating ?? 0);
-      setComment(data.comment ?? "");
-      if (data.author_name) setDisplayName(data.author_name);
+      setMyReview(null);
+      setUserReviewError(null);
+      setEditingReview(false);
+      setUserReviewLoading(true);
+      if (!uid) {
+        setStars(0);
+        setComment("");
+        setUserReviewLoading(false);
+        return;
+      }
+      let review: Review | null;
+      try {
+        const { data, error } = await supabase
+          .from("ratings")
+          .select("id,rating,comment,author_name,created_at")
+          .eq("shop_id", shopId)
+          .eq("user_id", uid)
+          .maybeSingle();
+        if (error) throw error;
+        review = data as Review | null;
+      } catch (error) {
+        if (cancelled) return;
+        console.error(
+          "[ShopReviews] Failed to load the user's review:",
+          error instanceof Error ? error.message : "unknown error",
+        );
+        setUserReviewError("تعذّر التحقق من تقييمك السابق. أعد تحميل الصفحة وحاول مجدداً.");
+        setUserReviewLoading(false);
+        return;
+      }
+      if (cancelled) return;
+      setMyReview(review);
+      setStars(review?.rating ?? 0);
+      setComment(review?.comment ?? "");
+      if (review?.author_name) setDisplayName(review.author_name);
+      setUserReviewLoading(false);
     };
-    supabase.auth
-      .getUser()
-      .then(({ data }) =>
-        apply(
+    const loadCurrentUser = async () => {
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (error) throw error;
+        await apply(
           data.user?.id ?? null,
           data.user?.user_metadata as Record<string, unknown> | undefined,
-        ),
-      );
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) =>
-      apply(
+        );
+      } catch (error) {
+        if (cancelled) return;
+        console.error(
+          "[ShopReviews] Failed to identify the reviewer:",
+          error instanceof Error ? error.message : "unknown error",
+        );
+        setUserReviewError("تعذّر التحقق من الحساب. أعد تحميل الصفحة وحاول مجدداً.");
+        setUserReviewLoading(false);
+      }
+    };
+    void loadCurrentUser();
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, session) => {
+      void apply(
         session?.user?.id ?? null,
         session?.user?.user_metadata as Record<string, unknown> | undefined,
-      ),
-    );
+      );
+    });
     return () => {
       cancelled = true;
       sub.subscription.unsubscribe();
@@ -108,88 +173,147 @@ export function ShopReviews({ shopId, shopName }: { shopId: string; shopName: st
     const text = comment.trim();
     if (text.length > 600) return toast.error("التعليق طويل جداً (600 حرف كحد أقصى)");
     setSaving(true);
-    const { error } = await supabase.from("ratings").upsert(
-      {
-        shop_id: shopId,
-        user_id: userId,
-        rating: stars,
-        comment: text || null,
-        author_name: displayName.trim() ? displayName.trim().slice(0, 60) : null,
-      },
-      { onConflict: "shop_id,user_id" },
-    );
-    setSaving(false);
-    if (error) return toastFail(error);
-    toast.success("شكراً لك! تم نشر تقييمك");
-    load();
+    try {
+      const { data, error } = await supabase
+        .from("ratings")
+        .upsert(
+          {
+            shop_id: shopId,
+            user_id: userId,
+            rating: stars,
+            comment: text || null,
+            author_name: displayName.trim() ? displayName.trim().slice(0, 60) : null,
+          },
+          { onConflict: "shop_id,user_id" },
+        )
+        .select("id,rating,comment,author_name,created_at")
+        .single();
+      if (error) return toastFail(error);
+      setMyReview(data as Review);
+      setEditingReview(false);
+      toast.success(myReview ? "تم تحديث تقييمك" : "شكراً لك! تم نشر تقييمك");
+      void load();
+    } catch (error) {
+      toastFail(error);
+    } finally {
+      setSaving(false);
+    }
   };
-
-  const avg = reviews.length ? reviews.reduce((s, r) => s + r.rating, 0) / reviews.length : 0;
 
   return (
     <section className="mt-5 bg-card rounded-2xl border border-border shadow-soft p-5" id="reviews">
       <div className="flex items-center justify-between gap-3 mb-4">
         <h2 className="text-lg font-black text-foreground">💬 التعليقات والتقييمات</h2>
-        {reviews.length > 0 && (
-          <span className="text-xs font-bold text-muted-foreground">
-            {avg.toFixed(1)} ★ • {reviews.length} تقييم
-          </span>
-        )}
+        <div
+          className="flex flex-wrap justify-end gap-2 text-xs font-bold text-muted-foreground"
+          aria-live="polite"
+        >
+          <span>{ratingCount} تقييم</span>
+          <span>{commentCount} تعليق</span>
+        </div>
       </div>
 
-      {/* Form */}
-      <div className="rounded-xl border border-border bg-secondary/40 p-4">
-        <p className="text-sm font-black text-foreground mb-2">شاركنا تجربتك مع «{shopName}»</p>
-        <div className="flex items-center gap-1 mb-3" onMouseLeave={() => setHover(0)}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <button
-              key={n}
-              type="button"
-              onMouseEnter={() => setHover(n)}
-              onClick={() => setStars(n)}
-              aria-label={`تقييم ${n} من 5`}
-              className={`text-2xl leading-none transition-transform hover:scale-110 ${
-                n <= (hover || stars) ? "text-gold" : "text-muted-foreground/40"
-              }`}
-            >
-              ★
-            </button>
-          ))}
-          {stars > 0 && (
-            <span className="text-xs font-bold text-muted-foreground ms-2">{stars}/5</span>
+      {userReviewLoading ? (
+        <p className="rounded-xl border border-border bg-secondary/40 p-4 text-sm text-muted-foreground">
+          جارٍ التحقق من تقييمك السابق...
+        </p>
+      ) : userReviewError ? (
+        <p
+          className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
+          role="alert"
+        >
+          {userReviewError}
+        </p>
+      ) : myReview && !editingReview ? (
+        <div className="rounded-xl border border-border bg-secondary/40 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-sm font-black text-foreground">تقييمك لهذا المحل</p>
+            <Stars value={myReview.rating} />
+          </div>
+          {myReview.comment && (
+            <p className="mt-2 text-sm text-foreground leading-relaxed whitespace-pre-line break-words">
+              {myReview.comment}
+            </p>
           )}
-        </div>
-        <input
-          value={displayName}
-          onChange={(e) => setDisplayName(e.target.value)}
-          maxLength={60}
-          placeholder="اسمك (اختياري)"
-          className="w-full mb-2 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-gold/50"
-        />
-        <textarea
-          value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          maxLength={600}
-          rows={3}
-          placeholder="اكتب تعليقك عن الخدمة والجودة والأسعار..."
-          className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-gold/50 resize-y"
-        />
-        <div className="flex items-center justify-between mt-2">
-          <span className="text-[11px] text-muted-foreground">{comment.length}/600</span>
           <button
-            onClick={submit}
-            disabled={saving}
-            className="rounded-xl px-5 py-2.5 font-black text-sm bg-gold-gradient text-gold-foreground shadow-gold hover:opacity-95 disabled:opacity-60 transition-smooth"
+            type="button"
+            onClick={() => setEditingReview(true)}
+            className="mt-3 rounded-xl border border-border bg-card px-4 py-2 text-xs font-bold text-foreground hover:bg-accent"
           >
-            {saving ? "جارٍ الإرسال..." : "إرسال التعليق"}
+            تعديل تقييمك
           </button>
         </div>
-        {!userId && (
-          <p className="text-[11px] text-muted-foreground mt-2">
-            🔒 سجّل الدخول أولاً لتتمكن من نشر تعليقك.
+      ) : (
+        <div className="rounded-xl border border-border bg-secondary/40 p-4">
+          <p className="text-sm font-black text-foreground mb-2">
+            {myReview ? `تعديل تقييمك مع «${shopName}»` : `شاركنا تجربتك مع «${shopName}»`}
           </p>
-        )}
-      </div>
+          <div className="flex items-center gap-1 mb-3" onMouseLeave={() => setHover(0)}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button
+                key={n}
+                type="button"
+                onMouseEnter={() => setHover(n)}
+                onClick={() => setStars(n)}
+                aria-label={`تقييم ${n} من 5`}
+                className={`text-2xl leading-none transition-transform hover:scale-110 ${
+                  n <= (hover || stars) ? "text-gold" : "text-muted-foreground/40"
+                }`}
+              >
+                ★
+              </button>
+            ))}
+            {stars > 0 && (
+              <span className="text-xs font-bold text-muted-foreground ms-2">{stars}/5</span>
+            )}
+          </div>
+          <input
+            value={displayName}
+            onChange={(e) => setDisplayName(e.target.value)}
+            maxLength={60}
+            placeholder="اسمك (اختياري)"
+            className="w-full mb-2 rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-gold/50"
+          />
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            maxLength={600}
+            rows={3}
+            placeholder="اكتب تعليقك عن الخدمة والجودة والأسعار..."
+            className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-gold/50 resize-y"
+          />
+          <div className="flex items-center justify-between mt-2">
+            <span className="text-[11px] text-muted-foreground">{comment.length}/600</span>
+            <button
+              type="button"
+              onClick={submit}
+              disabled={saving}
+              className="rounded-xl px-5 py-2.5 font-black text-sm bg-gold-gradient text-gold-foreground shadow-gold hover:opacity-95 disabled:opacity-60 transition-smooth"
+            >
+              {saving ? "جارٍ الحفظ..." : myReview ? "حفظ التعديلات" : "إرسال التقييم"}
+            </button>
+          </div>
+          {myReview && (
+            <button
+              type="button"
+              onClick={() => {
+                setStars(myReview.rating);
+                setComment(myReview.comment ?? "");
+                setDisplayName(myReview.author_name ?? "");
+                setEditingReview(false);
+              }}
+              className="mt-2 text-xs font-bold text-muted-foreground hover:text-foreground"
+            >
+              إلغاء التعديل
+            </button>
+          )}
+          {!userId && (
+            <p className="text-[11px] text-muted-foreground mt-2">
+              🔒 سجّل الدخول أولاً لتتمكن من نشر تعليقك.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* List */}
       <div className="mt-4">
