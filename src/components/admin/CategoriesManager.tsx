@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { toastFail } from "@/lib/toast-ar";
 import { supabase } from "@/integrations/supabase/client";
 import { useCategories, subRowId, type CategoryRow } from "@/hooks/useCategories";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface FormState {
   id: string;
@@ -124,7 +125,12 @@ export function CategoriesManager() {
         </button>
       </div>
 
-      {loading && <p className="text-sm text-muted-foreground">جارِ التحميل...</p>}
+      {loading && (
+        <div className="space-y-2" aria-busy="true">
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <Skeleton className="h-12 w-full rounded-xl" />
+        </div>
+      )}
 
       <div className="grid gap-3">
         {parents.map((p) => (

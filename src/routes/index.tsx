@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { type Sector } from "@/lib/directory-data";
 import { useCategories } from "@/hooks/useCategories";
 import {
@@ -13,9 +13,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { getUnsplashSrcSet } from "@/lib/responsive-images";
 import { OFFLINE_PUBLIC_SYNC_EVENT } from "@/lib/offline-store";
 import { preventOfflineAction } from "@/lib/offline-actions";
-import { SplashScreen } from "@/components/SplashScreen";
 import { HeaderActions } from "@/components/HeaderActions";
 import { InstallButton } from "@/components/InstallButton";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { User } from "@supabase/supabase-js";
 
 const ShopCard = lazy(() =>
@@ -32,7 +32,14 @@ const AddShopDialog = lazy(() =>
 );
 
 function ShopCardPlaceholder() {
-  return <div aria-hidden className="h-64 rounded-2xl border border-border bg-card shadow-soft" />;
+  return (
+    <div aria-hidden className="rounded-2xl border border-border bg-card p-3 shadow-soft">
+      <Skeleton className="h-36 w-full rounded-xl" />
+      <Skeleton className="mt-3 h-5 w-2/3" />
+      <Skeleton className="mt-2 h-3 w-1/3" />
+      <Skeleton className="mt-4 h-10 w-full rounded-xl" />
+    </div>
+  );
 }
 
 function AdsPlaceholder() {
@@ -165,10 +172,13 @@ export const Route = createFileRoute("/")({
 });
 
 function DirectoryPage() {
+  const [initialShops] = useState(() => readCachedApprovedShops());
   const [activeSectorId, setActiveSectorId] = useState<string | null>(null);
   const [activeSubId, setActiveSubId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [shops, setShops] = useState<Shop[]>(() => readCachedApprovedShops() ?? []);
+  const [shops, setShops] = useState<Shop[]>(initialShops ?? []);
+  const shopsRef = useRef(shops);
+  const [shopsLoading, setShopsLoading] = useState(initialShops === null);
   const [shopsLoadError, setShopsLoadError] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [addOpen, setAddOpen] = useState(false);
@@ -204,18 +214,26 @@ function DirectoryPage() {
   }, []);
 
   // Load shops
-  const reloadShops = async () => {
+  const reloadShops = useCallback(async () => {
     setShopsLoadError(false);
+    if (shopsRef.current.length === 0) setShopsLoading(true);
     try {
       const data = await fetchApprovedShops();
       setShops(data);
     } catch {
       setShopsLoadError(true);
+    } finally {
+      setShopsLoading(false);
     }
-  };
-  useEffect(() => {
-    reloadShops();
   }, []);
+
+  useEffect(() => {
+    shopsRef.current = shops;
+  }, [shops]);
+
+  useEffect(() => {
+    void reloadShops();
+  }, [reloadShops]);
 
   useEffect(() => {
     const onPublicDataSync = (event: Event) => {
@@ -223,6 +241,7 @@ function DirectoryPage() {
       if (Array.isArray(shops)) {
         setShops(shops as Shop[]);
         setShopsLoadError(false);
+        setShopsLoading(false);
       }
     };
     window.addEventListener(OFFLINE_PUBLIC_SYNC_EVENT, onPublicDataSync);
@@ -307,8 +326,6 @@ function DirectoryPage() {
 
   return (
     <div className="min-h-screen">
-      <SplashScreen />
-
       {/* Hero header + quick services — scroll naturally with the page */}
       <div>
         {/* Hero header with realistic Marib background image */}
@@ -449,6 +466,17 @@ function DirectoryPage() {
         )}
 
         {/* Search results (shops) — visible when query active */}
+        {query.trim() && shopsLoading && searchedShops.length === 0 && (
+          <section className="mb-8" aria-busy="true">
+            <Skeleton className="mb-3 h-6 w-40" />
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <ShopCardPlaceholder />
+              <ShopCardPlaceholder />
+              <ShopCardPlaceholder />
+            </div>
+          </section>
+        )}
+
         {query.trim() && searchedShops.length > 0 && (
           <section className="mb-8">
             <h2 className="text-lg font-bold mb-3">
@@ -465,15 +493,18 @@ function DirectoryPage() {
         )}
 
         {/* Friendly empty-state when nothing matches the query anywhere */}
-        {query.trim() && searchedShops.length === 0 && filteredSectors.length === 0 && (
-          <section className="mb-8 bg-card rounded-2xl p-8 text-center shadow-soft border border-border">
-            <div className="text-4xl mb-2">🔎</div>
-            <p className="text-foreground font-bold mb-1">عذراً، لم يتم العثور على نتائج.</p>
-            <p className="text-sm text-muted-foreground">
-              حاول البحث عن اسم القطاع أو القسم أو المحل.
-            </p>
-          </section>
-        )}
+        {query.trim() &&
+          !shopsLoading &&
+          searchedShops.length === 0 &&
+          filteredSectors.length === 0 && (
+            <section className="mb-8 bg-card rounded-2xl p-8 text-center shadow-soft border border-border">
+              <div className="text-4xl mb-2">🔎</div>
+              <p className="text-foreground font-bold mb-1">عذراً، لم يتم العثور على نتائج.</p>
+              <p className="text-sm text-muted-foreground">
+                حاول البحث عن اسم القطاع أو القسم أو المحل.
+              </p>
+            </section>
+          )}
 
         {!query.trim() && activeSector && activeSubId ? (
           <SubsectionShopsView
@@ -515,7 +546,7 @@ function DirectoryPage() {
                       توصيل طلبات، وايتات ماء، مغاسل قات وكل الخدمات اليومية في مكان واحد.
                     </p>
                     <span className="inline-flex items-center gap-2 bg-white on-light rounded-full px-4 py-2 text-sm font-black shadow-md">
-                      تصفح الآن <span>←</span>
+                      تصفح الآن
                     </span>
                   </div>
                 </button>
@@ -564,22 +595,32 @@ function DirectoryPage() {
                   }`}
                 >
                   <div className="overflow-hidden">
-                    {mostVisitedOpen && (
-                      <Suspense
-                        fallback={
-                          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-                            <ShopCardPlaceholder />
-                            <ShopCardPlaceholder />
-                            <ShopCardPlaceholder />
-                          </div>
-                        }
-                      >
-                        <ShopGrid
-                          shops={mounted ? mostVisited : []}
-                          emptyLabel="لا توجد محلات معتمدة بعد — كن أول من يُسجل محله."
-                        />
-                      </Suspense>
-                    )}
+                    {mostVisitedOpen &&
+                      (shopsLoading ? (
+                        <div
+                          className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3"
+                          aria-busy="true"
+                        >
+                          <ShopCardPlaceholder />
+                          <ShopCardPlaceholder />
+                          <ShopCardPlaceholder />
+                        </div>
+                      ) : (
+                        <Suspense
+                          fallback={
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+                              <ShopCardPlaceholder />
+                              <ShopCardPlaceholder />
+                              <ShopCardPlaceholder />
+                            </div>
+                          }
+                        >
+                          <ShopGrid
+                            shops={mounted ? mostVisited : []}
+                            emptyLabel="لا توجد محلات معتمدة بعد — كن أول من يُسجل محله."
+                          />
+                        </Suspense>
+                      ))}
                     {mostVisitedOpen && (
                       <div className="mt-3 text-center">
                         <button
@@ -626,10 +667,17 @@ function DirectoryPage() {
         <Suspense
           fallback={
             <div
-              className="fixed inset-0 z-[120] grid place-items-center bg-background/70 text-sm font-bold"
-              role="status"
+              className="fixed inset-0 z-[120] grid place-items-center bg-background/70 p-4 backdrop-blur-sm"
+              aria-busy="true"
             >
-              جارٍ تحميل نموذج إضافة المحل...
+              <div className="w-full max-w-lg space-y-4 rounded-2xl border border-border bg-card p-5 shadow-elegant">
+                <span className="sr-only">يتم تجهيز نموذج إضافة المحل</span>
+                <Skeleton className="h-7 w-1/2" />
+                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-24 w-full" />
+                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-11 w-full" />
+              </div>
             </div>
           }
         >
@@ -770,7 +818,7 @@ function SectorsView({
                     {preview}
                   </p>
                   <span className="inline-flex items-center gap-1.5 bg-white/95 on-light rounded-full px-3 py-1.5 text-xs font-black shadow-md">
-                    تصفح القطاع <span>←</span>
+                    تصفح القطاع
                   </span>
                 </div>
               </button>
@@ -841,7 +889,7 @@ function SubSectionsView({
                     onClick={() => onPick(sub.id)}
                     className="text-xs bg-primary text-primary-foreground rounded-full px-3 py-1.5 font-bold"
                   >
-                    عرض المحلات →
+                    عرض المحلات
                   </button>
                   <button
                     onClick={() => onAdd(sub.id)}
@@ -924,7 +972,11 @@ function SubsectionShopsView({
       </div>
 
       {loading ? (
-        <p className="text-center text-muted-foreground py-8">جارٍ التحميل...</p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+          <ShopCardPlaceholder />
+          <ShopCardPlaceholder />
+          <ShopCardPlaceholder />
+        </div>
       ) : loadError ? (
         <div
           role="alert"

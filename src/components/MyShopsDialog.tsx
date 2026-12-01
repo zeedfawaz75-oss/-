@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ModalCloseButton } from "@/components/ModalCloseButton";
 import { SECTORS } from "@/lib/directory-data";
 import { fetchMyShops, updateOwnShop, type Shop } from "@/lib/shops";
@@ -300,9 +301,10 @@ export function MyShopsDialog({ userId, onClose }: Props) {
               </button>
             </form>
           ) : loading ? (
-            <p className="py-8 text-center text-sm text-muted-foreground" role="status">
-              جارٍ تحميل محلاتك...
-            </p>
+            <div className="space-y-3 py-4" aria-busy="true">
+              <Skeleton className="h-20 w-full rounded-xl" />
+              <Skeleton className="h-20 w-full rounded-xl" />
+            </div>
           ) : shops.length === 0 ? (
             <p className="py-8 text-center text-sm text-muted-foreground">
               لا توجد محلات مسجلة على هذا الحساب حتى الآن.

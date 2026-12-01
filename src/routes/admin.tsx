@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { toastFail } from "@/lib/toast-ar";
 import { openWaLink, sendWaNotification, waNotificationLink } from "@/lib/wa-notify";
 import { preventOfflineAction } from "@/lib/offline-actions";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const CategoriesManager = lazy(() =>
   import("@/components/admin/CategoriesManager").then((module) => ({
@@ -239,8 +240,13 @@ function AdminPage() {
 
   if (adminLoading) {
     return (
-      <div className="min-h-screen grid place-items-center bg-background text-muted-foreground text-sm">
-        جارِ التحقق من الصلاحيات...
+      <div className="min-h-screen bg-background p-4 sm:p-8" aria-busy="true">
+        <div className="mx-auto max-w-6xl space-y-5">
+          <Skeleton className="h-10 w-48" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+          <Skeleton className="h-12 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -549,9 +555,10 @@ function AdminPage() {
 
         <Suspense
           fallback={
-            <p className="py-8 text-center text-sm text-muted-foreground" role="status">
-              جارٍ تحميل القسم...
-            </p>
+            <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
+              <Skeleton className="h-32 w-full rounded-2xl" />
+              <Skeleton className="h-32 w-full rounded-2xl" />
+            </div>
           }
         >
           {tab === "categories" && <CategoriesManager />}

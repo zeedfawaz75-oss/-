@@ -7,7 +7,6 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { useShopRating } from "@/hooks/useShopRating";
 import { useResponsiveShopThumbnail } from "@/hooks/useStorageImage";
 import { notify } from "@/hooks/useNotifications";
-import { smartShare, shopUrl } from "@/lib/share";
 import { toast } from "sonner";
 import { toWaNumber } from "@/lib/wa-notify";
 import { ShopBadges } from "@/components/ShopBadges";
@@ -31,18 +30,6 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
   const fav = isFav(shop.id);
   const showBooking = BOOKING_SECTORS.has(shop.sector_id) && hasWa;
 
-  const shareText =
-    `🏪 ${shop.name}\n${shop.description}\n📞 ${shop.phone}` +
-    (shop.whatsapp ? `\n💬 ${shop.whatsapp}` : "") +
-    (shop.address ? `\n📍 ${shop.address}` : "") +
-    `\n\nمن دليل مأرب التجاري الخدمي الشامل`;
-
-  const mapHref =
-    shop.map_url?.trim() ||
-    (shop.address
-      ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.address + " مأرب")}`
-      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(shop.name + " مأرب اليمن")}`);
-
   const handleToggleFav = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -55,13 +42,6 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
       fav ? "💔" : "❤️",
     );
     if (res.warning) toast.warning(res.warning);
-  };
-
-  const handleShare = async (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    const res = await smartShare({ title: shop.name, text: shareText, url: shopUrl(shop.id) });
-    if (res === "clipboard") toast.success("تم نسخ رابط المحل — الصقه في أي تطبيق للمشاركة");
   };
 
   const handleRate = async (e: React.MouseEvent, n: number) => {
@@ -158,42 +138,35 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
           </p>
         )}
 
-        {/* 3-button actions row */}
-        <div className="flex gap-2 mt-4 pt-3 border-t border-border">
-          {hasWa && (
-            <a
-              href={`https://wa.me/${waNumber}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => {
-                e.stopPropagation();
-                if (preventOfflineAction()) e.preventDefault();
-              }}
-              className="flex-1 inline-flex items-center justify-center gap-1 bg-[#25D366] text-white rounded-xl py-2 text-xs font-black hover:opacity-90 transition-smooth"
-              aria-label="واتساب"
-            >
-              💬 واتساب
-            </a>
-          )}
-          {hasPhone && (
-            <a
-              href={`tel:${shop.phone}`}
-              onClick={(e) => e.stopPropagation()}
-              className="flex-1 inline-flex items-center justify-center gap-1 bg-foreground text-background rounded-xl py-2 text-xs font-black hover:opacity-90 transition-smooth"
-              aria-label="اتصال"
-            >
-              📞 اتصال
-            </a>
-          )}
-          <button
-            onClick={handleShare}
-            className="w-10 grid place-items-center bg-secondary border border-border text-foreground rounded-xl hover:bg-accent transition-smooth"
-            aria-label="مشاركة"
-            title="مشاركة"
-          >
-            ↗
-          </button>
-        </div>
+        {(hasWa || hasPhone) && (
+          <div className="mt-4 flex gap-2 border-t border-border pt-3">
+            {hasWa && (
+              <a
+                href={`https://wa.me/${waNumber}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (preventOfflineAction()) e.preventDefault();
+                }}
+                className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-[#25D366] py-2 text-xs font-black text-white transition-smooth hover:opacity-90"
+                aria-label="واتساب"
+              >
+                💬 واتساب
+              </a>
+            )}
+            {hasPhone && (
+              <a
+                href={`tel:${shop.phone}`}
+                onClick={(e) => e.stopPropagation()}
+                className="flex-1 inline-flex items-center justify-center gap-1 rounded-xl bg-foreground py-2 text-xs font-black text-background transition-smooth hover:opacity-90"
+                aria-label="اتصال"
+              >
+                📞 اتصال
+              </a>
+            )}
+          </div>
+        )}
 
         <Link
           to="/shop/$id"

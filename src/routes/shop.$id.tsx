@@ -16,9 +16,10 @@ import { ShopReviews } from "@/components/ShopReviews";
 import { smartShare, shopUrl } from "@/lib/share";
 import { toast } from "sonner";
 import { notify } from "@/hooks/useNotifications";
-import { toWaNumber, waLink } from "@/lib/wa-notify";
+import { toWaNumber } from "@/lib/wa-notify";
 import { ShopBadges } from "@/components/ShopBadges";
 import { preventOfflineAction } from "@/lib/offline-actions";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const Route = createFileRoute("/shop/$id")({
   head: () => ({
@@ -77,8 +78,23 @@ function ShopPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen grid place-items-center text-muted-foreground">
-        جاري التحميل...
+      <div className="min-h-screen bg-background pb-24" aria-busy="true">
+        <Skeleton className="h-64 w-full rounded-none sm:h-80" />
+        <div className="relative mx-auto -mt-6 max-w-3xl px-4">
+          <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-elegant">
+            <Skeleton className="h-7 w-2/3" />
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-4 w-5/6" />
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
+            <Skeleton className="h-12" />
+            <Skeleton className="h-12" />
+            <Skeleton className="col-span-2 h-12" />
+          </div>
+          <Skeleton className="mt-5 h-48 w-full rounded-2xl" />
+        </div>
       </div>
     );
   }
@@ -156,15 +172,6 @@ function ShopPage() {
     if (res === "clipboard") toast.success("تم نسخ رابط المحل — الصقه في أي تطبيق للمشاركة");
   };
 
-  const handleMessage = () => {
-    if (preventOfflineAction()) return;
-    if (!hasWa) return toast.error("لا يوجد رقم واتساب لهذا المحل");
-    const text = `مرحباً، أنا مهتم بخدمات ${shop.name}.`;
-    const url = waLink(shop.whatsapp, text) ?? waLink(shop.phone, text);
-    if (!url) return toast.error("لا يوجد رقم واتساب صالح لهذا المحل");
-    window.open(url, "_blank", "noopener");
-  };
-
   const handleRate = async (n: number) => {
     if (preventOfflineAction()) return;
     const res = await rate(n);
@@ -217,10 +224,10 @@ function ShopPage() {
         {/* Back */}
         <button
           onClick={() => navigate({ to: "/" })}
-          className="absolute top-3 right-3 w-10 h-10 grid place-items-center rounded-full bg-white/90 backdrop-blur shadow-md on-light text-lg"
+          className="absolute top-3 right-3 inline-flex h-10 items-center justify-center rounded-full bg-white/90 px-3 text-sm font-bold shadow-md backdrop-blur on-light"
           aria-label="رجوع"
         >
-          ›
+          رجوع
         </button>
 
         {/* Heart top-left with pop animation */}
@@ -365,19 +372,13 @@ function ShopPage() {
             </a>
           </div>
 
-          {/* Row 2: Share + Message (light) */}
-          <div className="grid grid-cols-2 gap-2.5">
+          {/* Share */}
+          <div>
             <button
               onClick={handleShare}
-              className="inline-flex items-center justify-center gap-2 rounded-xl py-3 font-black text-sm bg-secondary border border-border text-foreground hover:bg-accent transition-smooth"
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-3 font-black text-sm bg-secondary border border-border text-foreground hover:bg-accent transition-smooth"
             >
-              ↗ مشاركة
-            </button>
-            <button
-              onClick={handleMessage}
-              className="inline-flex items-center justify-center gap-2 rounded-xl py-3 font-black text-sm bg-secondary border border-border text-foreground hover:bg-accent transition-smooth"
-            >
-              ✉️ رسالة
+              مشاركة
             </button>
           </div>
 

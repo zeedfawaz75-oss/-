@@ -18,6 +18,7 @@ import type { User } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { OFFLINE_PUBLIC_SYNC_EVENT } from "@/lib/offline-store";
 import { preventOfflineAction } from "@/lib/offline-actions";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const AccountSettingsDialog = lazy(() =>
   import("@/components/AccountSettingsDialog").then((module) => ({
@@ -312,7 +313,6 @@ export function HeaderActions() {
                                 </span>
                               )}
                             </span>
-                            <span className="text-muted-foreground text-xs">←</span>
                           </Link>
                         </li>
                       ))}
@@ -392,10 +392,15 @@ export function HeaderActions() {
         <Suspense
           fallback={
             <div
-              className="fixed inset-0 z-[130] grid place-items-center bg-black/50"
-              role="status"
+              className="fixed inset-0 z-[130] grid place-items-center bg-black/50 p-4 backdrop-blur-sm"
+              aria-busy="true"
             >
-              جارٍ تحميل إعدادات الحساب...
+              <div className="w-full max-w-sm space-y-3 rounded-2xl bg-card p-5 shadow-elegant">
+                <Skeleton className="h-6 w-1/2" />
+                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-11 w-full" />
+                <Skeleton className="h-10 w-full" />
+              </div>
             </div>
           }
         >
@@ -430,10 +435,14 @@ export function HeaderActions() {
         <Suspense
           fallback={
             <div
-              className="fixed inset-0 z-[135] grid place-items-center bg-black/50"
-              role="status"
+              className="fixed inset-0 z-[135] grid place-items-center bg-black/50 p-4 backdrop-blur-sm"
+              aria-busy="true"
             >
-              جارٍ تحميل محلاتك...
+              <div className="w-full max-w-lg space-y-3 rounded-2xl bg-card p-5 shadow-elegant">
+                <Skeleton className="h-6 w-1/2" />
+                <Skeleton className="h-20 w-full rounded-xl" />
+                <Skeleton className="h-20 w-full rounded-xl" />
+              </div>
             </div>
           }
         >

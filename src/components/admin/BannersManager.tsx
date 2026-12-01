@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { toastFail } from "@/lib/toast-ar";
 import { supabase } from "@/integrations/supabase/client";
 import { useAllBanners, type BannerRow } from "@/hooks/useBanners";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface FormState {
   id: string | null;
@@ -143,7 +144,15 @@ export function BannersManager() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">جارِ التحميل...</p>
+        <div className="grid gap-3 sm:grid-cols-2" aria-busy="true">
+          {[0, 1].map((item) => (
+            <div key={item} className="space-y-3 rounded-2xl border border-border p-3">
+              <Skeleton className="h-28 w-full rounded-xl" />
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="h-4 w-full" />
+            </div>
+          ))}
+        </div>
       ) : banners.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-8">لا توجد إعلانات بعد.</p>
       ) : (

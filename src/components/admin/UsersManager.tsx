@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { toastFail } from "@/lib/toast-ar";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   adminListUsers,
   adminSetUserBan,
@@ -148,7 +149,11 @@ export function UsersManager() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-muted-foreground">جارِ التحميل...</p>
+        <div className="space-y-2" aria-busy="true">
+          {[0, 1, 2, 3].map((item) => (
+            <Skeleton key={item} className="h-14 w-full rounded-xl" />
+          ))}
+        </div>
       ) : visible.length === 0 ? (
         <p className="text-sm text-muted-foreground text-center py-8">لا يوجد مستخدمون.</p>
       ) : (

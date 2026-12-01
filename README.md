@@ -18,6 +18,8 @@ and category data plus local favorites; public browse data expires after 30 days
 Offline shop URLs fall back to the cached app shell and resolve shop details from
 approved local data when available. WhatsApp, rating/comment submissions, and
 shop creation or image uploads are blocked offline with a clear toast.
+The connectivity indicator stays in the page layout rather than overlaying controls,
+and waiting views use compact skeletons instead of blocking loading screens.
 The localStorage fallback uses the same restricted data keys. Favorite changes
 made offline are queued for the signed-in user's next verified connection.
 Signing out removes that account's local favorites, pending changes, and local

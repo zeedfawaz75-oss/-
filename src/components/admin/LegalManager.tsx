@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { getLegalPage, updateLegalPage } from "@/lib/legal.functions";
 import { toast } from "sonner";
 import { toastFail } from "@/lib/toast-ar";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Tab = "terms" | "privacy";
 
@@ -90,7 +91,12 @@ export function LegalManager() {
       <div className="bg-card border border-border rounded-2xl p-4 shadow-soft">
         <p className="text-xs text-muted-foreground mb-3">{LABELS[tab].desc}</p>
         {loading ? (
-          <p className="text-sm text-muted-foreground py-8 text-center">جارِ التحميل…</p>
+          <div className="space-y-3 py-4" aria-busy="true">
+            <Skeleton className="h-4 w-1/4" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-4 w-1/4" />
+            <Skeleton className="h-32 w-full" />
+          </div>
         ) : (
           <div className="space-y-3">
             <div>

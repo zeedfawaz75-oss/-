@@ -21,6 +21,7 @@ import { SUPPORT_PHONE_DISPLAY, SUPPORT_WHATSAPP } from "@/lib/support";
 import { toast } from "sonner";
 import { refreshAppAndClearCache } from "@/lib/pwa";
 import { preventOfflineAction } from "@/lib/offline-actions";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type HelpSubpage = "guide" | "faq" | "contact" | LegalPageSlug;
 
@@ -286,9 +287,12 @@ export function HelpModal({ open, onClose }: { open: boolean; onClose: () => voi
               ) : (
                 <>
                   {legalLoading && (
-                    <p className="py-8 text-center text-sm text-muted-foreground" role="status">
-                      جارٍ تحميل النص…
-                    </p>
+                    <div className="space-y-3 py-4" aria-busy="true">
+                      <Skeleton className="h-6 w-2/3" />
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-4 w-full" />
+                      <Skeleton className="h-24 w-full rounded-xl" />
+                    </div>
                   )}
                   {legalError && (
                     <div className="space-y-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-center">

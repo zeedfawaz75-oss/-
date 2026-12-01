@@ -50,19 +50,23 @@ export function OfflineStatus() {
     <div
       role="status"
       aria-live="polite"
-      className={`fixed left-3 top-3 z-[110] inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold shadow-sm ${tone}`}
+      className="flex h-7 w-full items-center justify-start px-3"
     >
       <span
-        aria-hidden="true"
-        className={`h-1.5 w-1.5 rounded-full ${
-          state === "offline"
-            ? "bg-amber-600"
-            : state === "syncing"
-              ? "animate-pulse bg-blue-600"
-              : "bg-emerald-600"
-        }`}
-      />
-      {label}
+        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${tone}`}
+      >
+        <span
+          aria-hidden="true"
+          className={`h-1.5 w-1.5 rounded-full ${
+            state === "offline"
+              ? "bg-amber-600"
+              : state === "syncing"
+                ? "animate-pulse bg-blue-600"
+                : "bg-emerald-600"
+          }`}
+        />
+        {label}
+      </span>
     </div>
   );
 }

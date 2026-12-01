@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { toastFail } from "@/lib/toast-ar";
 import { preventOfflineAction } from "@/lib/offline-actions";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Review = {
   id: string;
@@ -252,9 +253,14 @@ export function ShopReviews({
       </div>
 
       {userReviewLoading ? (
-        <p className="rounded-xl border border-border bg-secondary/40 p-4 text-sm text-muted-foreground">
-          جارٍ التحقق من تقييمك السابق...
-        </p>
+        <div
+          className="space-y-3 rounded-xl border border-border bg-secondary/40 p-4"
+          aria-busy="true"
+        >
+          <Skeleton className="h-4 w-2/5" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-16 w-full" />
+        </div>
       ) : userReviewError ? (
         <p
           className="rounded-xl border border-destructive/30 bg-destructive/10 p-4 text-sm text-destructive"
@@ -356,7 +362,17 @@ export function ShopReviews({
       {/* List */}
       <div className="mt-4">
         {loading ? (
-          <p className="text-sm text-muted-foreground text-center py-4">جاري تحميل التعليقات...</p>
+          <ul className="space-y-3 py-4" aria-busy="true">
+            {[0, 1, 2].map((item) => (
+              <li key={item} className="flex items-start gap-3">
+                <Skeleton className="h-9 w-9 shrink-0 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-4 w-1/3" />
+                  <Skeleton className="h-3 w-full" />
+                </div>
+              </li>
+            ))}
+          </ul>
         ) : loadError ? (
           <div className="space-y-3 py-4 text-center" role="alert">
             <p className="text-sm text-destructive">{loadError}</p>

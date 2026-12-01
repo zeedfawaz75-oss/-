@@ -115,7 +115,7 @@ export function AdsSlider() {
               {ad.subtitle}
             </p>
             <span className="self-start inline-flex items-center gap-1.5 bg-white text-foreground rounded-full px-3.5 py-1.5 text-xs font-black shadow-md">
-              {ad.cta} <span>←</span>
+              {ad.cta}
             </span>
           </div>
         </a>
