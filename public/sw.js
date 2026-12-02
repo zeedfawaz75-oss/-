@@ -1,5 +1,6 @@
-const SHELL_CACHE = "marib-shell-v3";
-const ASSET_CACHE = "marib-assets-v3";
+const BUILD_ID = "__BUILD_ID__";
+const SHELL_CACHE = `marib-shell-${BUILD_ID}`;
+const ASSET_CACHE = `marib-assets-${BUILD_ID}`;
 const OFFLINE_PAGE = "/offline.html";
 const PRELOAD_FILES = [
   OFFLINE_PAGE,

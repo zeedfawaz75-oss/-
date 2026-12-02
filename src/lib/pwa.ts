@@ -144,10 +144,21 @@ export async function registerPwa(): Promise<(() => void) | undefined> {
     };
     reg.addEventListener("updatefound", watchInstallingWorker);
 
-    const checkForUpdate = () =>
-      reg.update().catch(() => {
-        /* offline */
-      });
+    let updateCheck: Promise<void> | undefined;
+    const checkForUpdate = () => {
+      if (!navigator.onLine) return Promise.resolve();
+      if (updateCheck) return updateCheck;
+      updateCheck = reg
+        .update()
+        .then(() => undefined)
+        .catch(() => {
+          /* offline or transient network failure */
+        })
+        .finally(() => {
+          updateCheck = undefined;
+        });
+      return updateCheck;
+    };
     const onVisibility = () => {
       if (document.visibilityState === "visible") checkForUpdate();
     };

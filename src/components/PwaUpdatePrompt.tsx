@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { activatePwaUpdate, PWA_UPDATE_EVENT } from "@/lib/pwa";
+import { toastFail } from "@/lib/toast-ar";
 
 export function PwaUpdatePrompt() {
   const [available, setAvailable] = useState(false);
@@ -15,9 +16,15 @@ export function PwaUpdatePrompt() {
   if (!available) return null;
 
   const update = async () => {
+    if (updating) return;
     setUpdating(true);
-    const activated = await activatePwaUpdate();
-    if (!activated) window.location.reload();
+    try {
+      const activated = await activatePwaUpdate();
+      if (!activated) window.location.reload();
+    } catch (error) {
+      setUpdating(false);
+      toastFail(error, "تعذّر بدء تحديث التطبيق. حاول إعادة تحميل الصفحة.");
+    }
   };
 
   return (
