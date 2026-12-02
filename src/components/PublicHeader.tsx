@@ -14,7 +14,7 @@ export function PublicHeader({
   onSearchSubmit,
 }: PublicHeaderProps) {
   return (
-    <header className="sticky top-0 z-50 isolate bg-hero pt-[env(safe-area-inset-top,0px)] text-primary-foreground shadow-elegant">
+    <header className="public-header-surface sticky top-0 z-50 isolate pt-[env(safe-area-inset-top,0px)] text-white shadow-elegant">
       <div className="mx-auto w-full max-w-6xl px-3 py-2 sm:px-4">
         <div className="mb-2">
           <HeaderActions />
@@ -25,7 +25,7 @@ export function PublicHeader({
               دليل مأرب التجاري الخدمي الشامل
             </button>
           </h1>
-          <p className="mt-0.5 text-[11px] font-medium text-primary-foreground/80">
+          <p className="mt-0.5 text-[11px] font-medium text-white/80">
             بوابتك لاكتشاف محلات وخدمات محافظة مأرب
           </p>
         </div>

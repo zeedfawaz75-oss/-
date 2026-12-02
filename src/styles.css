@@ -148,6 +148,18 @@
   .bg-hero {
     background-image: var(--gradient-hero);
   }
+  .public-header-surface {
+    background-color: #123b49;
+    background-image:
+      radial-gradient(ellipse at 8% 0%, rgb(234 179 8 / 0.16), transparent 38%),
+      linear-gradient(115deg, #123b52 0%, #14594d 56%, #1d4c68 100%);
+  }
+  .dark .public-header-surface {
+    background-color: #0c2632;
+    background-image:
+      radial-gradient(ellipse at 8% 0%, rgb(234 179 8 / 0.1), transparent 38%),
+      linear-gradient(115deg, #0c2632 0%, #103d38 56%, #112f43 100%);
+  }
   .bg-gold-gradient {
     background-image: var(--gradient-gold);
   }
