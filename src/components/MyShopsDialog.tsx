@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ModalCloseButton } from "@/components/ModalCloseButton";
-import { SECTORS } from "@/lib/directory-data";
+import { useCategories } from "@/hooks/useCategories";
 import { fetchMyShops, updateOwnShop, type Shop } from "@/lib/shops";
 import { validatePhone } from "@/lib/shop-validation";
 
@@ -41,6 +41,7 @@ function toEditForm(shop: Shop): ShopEditForm {
 }
 
 export function MyShopsDialog({ userId, onClose }: Props) {
+  const { sectors } = useCategories();
   const [shops, setShops] = useState<Shop[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -112,7 +113,7 @@ export function MyShopsDialog({ userId, onClose }: Props) {
   };
 
   const selectedSector = editing
-    ? (SECTORS.find((sector) => sector.id === editing.sector_id) ?? SECTORS[0])
+    ? (sectors.find((sector) => sector.id === editing.sector_id) ?? sectors[0])
     : null;
 
   return (
@@ -177,7 +178,7 @@ export function MyShopsDialog({ userId, onClose }: Props) {
                 <select
                   value={editing.sector_id}
                   onChange={(event) => {
-                    const sector = SECTORS.find((item) => item.id === event.target.value);
+                    const sector = sectors.find((item) => item.id === event.target.value);
                     setEditing((current) =>
                       current
                         ? {
@@ -190,7 +191,7 @@ export function MyShopsDialog({ userId, onClose }: Props) {
                   }}
                   className="mt-1 w-full rounded-xl border border-border bg-background p-2 text-sm"
                 >
-                  {SECTORS.map((sector) => (
+                  {sectors.map((sector) => (
                     <option key={sector.id} value={sector.id}>
                       {sector.icon} {sector.title}
                     </option>

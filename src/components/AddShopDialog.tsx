@@ -1,6 +1,7 @@
 import { ModalCloseButton } from "@/components/ModalCloseButton";
 import { useEffect, useMemo, useState } from "react";
-import { SECTORS, findSector, TWENTY_FOUR_SEVEN_SECTORS } from "@/lib/directory-data";
+import { TWENTY_FOUR_SEVEN_SECTORS } from "@/lib/directory-data";
+import { useCategories } from "@/hooks/useCategories";
 import { analyzeCategoryMatch, validatePhone } from "@/lib/shop-validation";
 import { createShop, uploadShopImage } from "@/lib/shops";
 import { compressImage } from "@/lib/image-compress";
@@ -29,8 +30,9 @@ export function AddShopDialog({
   onCreated,
 }: Props) {
   const navigate = useNavigate();
-  const [sectorId, setSectorId] = useState(initialSectorId ?? SECTORS[0].id);
-  const [subId, setSubId] = useState(initialSubsectionId ?? SECTORS[0].subsections[0].id);
+  const { sectors } = useCategories();
+  const [sectorId, setSectorId] = useState(initialSectorId ?? sectors[0]?.id ?? "");
+  const [subId, setSubId] = useState(initialSubsectionId ?? sectors[0]?.subsections[0]?.id ?? "");
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [phone, setPhone] = useState("");
@@ -53,7 +55,10 @@ export function AddShopDialog({
   const [needsAuth, setNeedsAuth] = useState(false);
   const notifyAdmin = useServerFn(notifyAdminNewShop);
 
-  const sector = useMemo(() => findSector(sectorId), [sectorId]);
+  const sector = useMemo(
+    () => sectors.find((item) => item.id === sectorId) ?? null,
+    [sectorId, sectors],
+  );
   const show247 = TWENTY_FOUR_SEVEN_SECTORS.has(sectorId);
 
   // Live smart category analysis (name + description + specialties vs chosen sector)
@@ -61,8 +66,8 @@ export function AddShopDialog({
     const pending = specialtyInput.trim();
     const all = pending ? [...specialties, pending] : specialties;
     if (!name.trim() && !description.trim() && all.length === 0) return null;
-    return analyzeCategoryMatch(sectorId, subId, name, description, all);
-  }, [sectorId, subId, name, description, specialties, specialtyInput]);
+    return analyzeCategoryMatch(sectorId, subId, name, description, all, sectors);
+  }, [sectorId, subId, name, description, specialties, specialtyInput, sectors]);
 
   useEffect(() => {
     if (initialSectorId) setSectorId(initialSectorId);
@@ -70,10 +75,16 @@ export function AddShopDialog({
   }, [initialSectorId, initialSubsectionId, open]);
 
   useEffect(() => {
-    if (sector && !sector.subsections.find((s) => s.id === subId)) {
-      setSubId(sector.subsections[0].id);
+    if (!sector) {
+      const firstSector = sectors[0];
+      setSectorId(firstSector?.id ?? "");
+      setSubId(firstSector?.subsections[0]?.id ?? "");
+      return;
     }
-  }, [sector, subId]);
+    if (!sector.subsections.some((subsection) => subsection.id === subId)) {
+      setSubId(sector.subsections[0]?.id ?? "");
+    }
+  }, [sector, sectors, subId]);
 
   if (!open) return null;
 
@@ -228,7 +239,7 @@ export function AddShopDialog({
                 onChange={(e) => setSectorId(e.target.value)}
                 className="w-full bg-background border border-border rounded-xl p-2 text-sm"
               >
-                {SECTORS.map((s) => (
+                {sectors.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.icon} {s.title}
                   </option>

@@ -7,7 +7,7 @@ import {
   type Shop,
   type ShopBankDetails,
 } from "@/lib/shops";
-import { findSector, findSubsection } from "@/lib/directory-data";
+import { useCategories } from "@/hooks/useCategories";
 import { BookingDialog } from "@/components/BookingDialog";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useShopRating } from "@/hooks/useShopRating";
@@ -34,6 +34,7 @@ export const Route = createFileRoute("/shop/$id")({
 function ShopPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const { sectors } = useCategories();
   const [shop, setShop] = useState<Shop | null>(null);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
@@ -140,8 +141,8 @@ function ShopPage() {
   const hasWa = !!waNumber;
   const showBooking = hasWa;
   const displayRating = userRating > 0 ? userRating : Math.round(shop.rating);
-  const sector = findSector(shop.sector_id);
-  const sub = findSubsection(shop.sector_id, shop.subsection_id);
+  const sector = sectors.find((item) => item.id === shop.sector_id);
+  const sub = sector?.subsections.find((item) => item.id === shop.subsection_id);
 
   const mapHref =
     shop.map_url?.trim() ||

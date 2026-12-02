@@ -1,4 +1,4 @@
-import { SECTORS, findSector, findSubsection } from "./directory-data";
+import { SECTORS, type Sector } from "./directory-data";
 
 // Normalize Arabic: remove diacritics, unify alef/ya/ta-marbuta, strip non-letters
 export function normalizeArabic(s: string): string {
@@ -63,9 +63,10 @@ export function analyzeCategoryMatch(
   name: string,
   description: string,
   specialties: string[] = [],
+  sectors: Sector[] = SECTORS,
 ): CategoryAnalysis {
-  const sector = findSector(sectorId);
-  const sub = findSubsection(sectorId, subsectionId);
+  const sector = sectors.find((item) => item.id === sectorId);
+  const sub = sector?.subsections.find((item) => item.id === subsectionId);
   if (!sector || !sub) {
     return {
       status: "mismatch",
@@ -82,7 +83,7 @@ export function analyzeCategoryMatch(
 
   // Best matching category anywhere in the directory
   let best: { score: number; s: CategorySuggestion } | null = null;
-  for (const s of SECTORS) {
+  for (const s of sectors) {
     const sectorHits = scoreKeywords(text, s.keywords);
     for (const ss of s.subsections) {
       const score = sectorHits + scoreKeywords(text, ss.keywords) * 2;
@@ -102,6 +103,10 @@ export function analyzeCategoryMatch(
 
   if (chosenScore > 0) {
     // Chosen category has real signal → accept (even if another scores higher).
+    return { status: "ok" };
+  }
+
+  if (!sub.keywords?.length) {
     return { status: "ok" };
   }
 
@@ -130,8 +135,9 @@ export function validateCategoryMatch(
   name: string,
   description: string,
   specialties: string[] = [],
+  sectors: Sector[] = SECTORS,
 ): ValidationResult {
-  const res = analyzeCategoryMatch(sectorId, subsectionId, name, description, specialties);
+  const res = analyzeCategoryMatch(sectorId, subsectionId, name, description, specialties, sectors);
   if (res.status === "ok") return { ok: true };
   return { ok: false, reason: res.message };
 }

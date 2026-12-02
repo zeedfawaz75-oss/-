@@ -9,7 +9,7 @@ import {
   adminStats,
 } from "@/lib/shops.functions";
 import { adminOverview } from "@/lib/admin.functions";
-import { findSector, findSubsection } from "@/lib/directory-data";
+import { useCategories } from "@/hooks/useCategories";
 import { ShopThumb } from "@/components/ShopThumb";
 import { useAdmin } from "@/hooks/useAdmin";
 import { toast } from "sonner";
@@ -106,6 +106,7 @@ function openPreparedWhatsApp(popup: Window | null, link: string | null) {
 function AdminPage() {
   const navigate = useNavigate();
   const { isAdmin, userId, loading: adminLoading } = useAdmin();
+  const { sectors } = useCategories();
   const [tab, setTab] = useState<Tab>("overview");
   const [overview, setOverview] = useState<{
     approved: number;
@@ -440,8 +441,8 @@ function AdminPage() {
             ) : (
               <div className="grid gap-3">
                 {visible.map((shop) => {
-                  const sector = findSector(shop.sector_id);
-                  const sub = findSubsection(shop.sector_id, shop.subsection_id);
+                  const sector = sectors.find((item) => item.id === shop.sector_id);
+                  const sub = sector?.subsections.find((item) => item.id === shop.subsection_id);
                   return (
                     <article
                       key={shop.id}

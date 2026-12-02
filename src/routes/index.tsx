@@ -203,6 +203,18 @@ function DirectoryPage() {
     () => SECTORS_DB.find((s) => s.id === activeSectorId) ?? null,
     [activeSectorId, SECTORS_DB],
   );
+  const availableQuickServices = useMemo(
+    () =>
+      QUICK_SERVICES.filter((service) => {
+        const sector = SECTORS_DB.find((item) => item.id === service.sectorId);
+        return (
+          sector &&
+          (!service.subId ||
+            sector.subsections.some((subsection) => subsection.id === service.subId))
+        );
+      }),
+    [SECTORS_DB],
+  );
 
   // Load auth state
   useEffect(() => {
@@ -312,6 +324,10 @@ function DirectoryPage() {
   };
 
   const jumpTo = (sectorId: string, subId?: string) => {
+    const sector = SECTORS_DB.find((item) => item.id === sectorId);
+    if (!sector || (subId && !sector.subsections.some((subsection) => subsection.id === subId))) {
+      return;
+    }
     setActiveSectorId(sectorId);
     setActiveSubId(subId ?? null);
     setQuery("");
@@ -420,7 +436,7 @@ function DirectoryPage() {
           <div className="max-w-6xl mx-auto px-4 w-full">
             {!activeSector && !query.trim() && <DeferredAdsSlider />}
 
-            {!query.trim() && !activeSector && (
+            {!query.trim() && !activeSector && availableQuickServices.length > 0 && (
               <section className="mt-4 mb-3 -mx-4 px-4">
                 <div className="flex items-center gap-2 mb-2">
                   <h2 className="text-base font-bold">⚡ خدمات سريعة</h2>
@@ -430,7 +446,7 @@ function DirectoryPage() {
                   className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory"
                   style={{ scrollbarWidth: "thin" }}
                 >
-                  {QUICK_SERVICES.map((q) => (
+                  {availableQuickServices.map((q) => (
                     <button
                       type="button"
                       key={q.id}
@@ -528,7 +544,7 @@ function DirectoryPage() {
         ) : (
           <>
             {/* General services — big banner */}
-            {!query.trim() && (
+            {!query.trim() && SECTORS_DB.some((sector) => sector.id === "misc") && (
               <section className="mb-8">
                 <button
                   type="button"

@@ -30,6 +30,14 @@ offline cache, and no database migration is needed for this feature.
 
 ### Sector management
 
+When the `categories` table is empty, the homepage and admin dashboard both use
+the bundled sector and subsection list. The first intentional admin save or
+the first delete that passes the shop-link check seeds that list with its
+existing IDs before applying the change, keeping shop-to-category links intact;
+merely opening either page does not write to the database. After that, the
+database list is the shared source for the homepage, shop forms, and admin
+dashboard.
+
 Sector background images require applying
 `supabase/migrations/20261202015500_add_category_sector_images.sql` to Supabase.
 The migration adds a nullable image URL column, a public-read/admin-write image

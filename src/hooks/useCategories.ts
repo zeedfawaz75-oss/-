@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { getOfflineData, OFFLINE_PUBLIC_SYNC_EVENT, putOfflineData } from "@/lib/offline-store";
-import { SECTORS, type Sector } from "@/lib/directory-data";
+import { HIDDEN_SECTOR_IDS, SECTORS, type Sector } from "@/lib/directory-data";
 
 export interface CategoryRow {
   id: string;
@@ -18,6 +18,45 @@ export interface CategoryRow {
 /** Compose the DB id of a subsection: `sectorId:subId`. */
 export const subRowId = (sectorId: string, subId: string) => `${sectorId}:${subId}`;
 export const CATEGORY_ROWS_OFFLINE_KEY = "public:categories";
+
+export function getBundledCategoryRows(): CategoryRow[] {
+  return SECTORS.flatMap((sector, sectorIndex) => [
+    {
+      id: sector.id,
+      parent_id: null,
+      title: sector.title,
+      image_url: sector.image_url ?? null,
+      icon: sector.icon,
+      description: sector.description ?? null,
+      keywords: [...(sector.keywords ?? [])],
+      sort_order: sectorIndex,
+      is_hidden: HIDDEN_SECTOR_IDS.has(sector.id),
+    },
+    ...sector.subsections.map((subsection, subsectionIndex) => ({
+      id: subRowId(sector.id, subsection.id),
+      parent_id: sector.id,
+      title: subsection.title,
+      image_url: null,
+      icon: null,
+      description: subsection.description ?? null,
+      keywords: [...(subsection.keywords ?? [])],
+      sort_order: subsectionIndex,
+      is_hidden: false,
+    })),
+  ]);
+}
+
+const BUNDLED_CATEGORY_ROWS = getBundledCategoryRows();
+let categoryRevision = 0;
+
+function publishCategoryRows(rows: CategoryRow[]): void {
+  categoryRevision += 1;
+  window.dispatchEvent(
+    new CustomEvent(OFFLINE_PUBLIC_SYNC_EVENT, {
+      detail: { categories: rows },
+    }),
+  );
+}
 
 function isCategoryRows(value: unknown): value is CategoryRow[] {
   return (
@@ -80,64 +119,101 @@ function safeCategoryImageUrl(value: string | null | undefined): string | null {
   }
 }
 
-export async function fetchCategoryRows(): Promise<CategoryRow[]> {
+function isMissingImageColumn(message: string): boolean {
+  return /image_url.*(does not exist|schema cache)|column.*image_url/i.test(message);
+}
+
+export async function fetchCategoryRowsFromDatabase(): Promise<CategoryRow[]> {
   const columns =
     "id, parent_id, title, image_url, icon, description, keywords, sort_order, is_hidden";
   const result = await supabase.from("categories").select(columns).order("sort_order");
-  let rows: CategoryRow[];
   if (result.error) {
-    const missingImageColumn = /image_url.*(does not exist|schema cache)|column.*image_url/i.test(
-      result.error.message,
-    );
-    if (!missingImageColumn) {
-      const cached = await readCachedCategoryRows();
-      if (cached) return cached;
-      throw new Error(result.error.message);
-    }
+    if (!isMissingImageColumn(result.error.message)) throw new Error(result.error.message);
 
     const legacy = await supabase
       .from("categories")
       .select("id, parent_id, title, icon, description, keywords, sort_order, is_hidden")
       .order("sort_order");
-    if (legacy.error) {
-      const cached = await readCachedCategoryRows();
-      if (cached) return cached;
-      throw new Error(legacy.error.message);
-    }
-    rows = (legacy.data ?? []).map((row) => ({ ...row, image_url: null })) as CategoryRow[];
-  } else {
-    rows = (result.data ?? []) as CategoryRow[];
+    if (legacy.error) throw new Error(legacy.error.message);
+    return (legacy.data ?? []).map((row) => ({ ...row, image_url: null })) as CategoryRow[];
   }
 
+  return (result.data ?? []) as CategoryRow[];
+}
+
+async function fetchCategoryRowsWithCacheFallback(): Promise<CategoryRow[]> {
+  try {
+    return await fetchCategoryRowsFromDatabase();
+  } catch (error) {
+    const cached = await readCachedCategoryRows();
+    if (cached) return cached;
+    throw error;
+  }
+}
+
+async function cacheCategoryRows(rows: CategoryRow[]): Promise<void> {
   try {
     await putOfflineData(CATEGORY_ROWS_OFFLINE_KEY, rows);
   } catch {
     // The bundled directory remains available if browser storage is unavailable.
   }
+}
+
+export async function ensureBundledCategoriesPersisted(): Promise<CategoryRow[]> {
+  const existingRows = await fetchCategoryRowsFromDatabase();
+  if (existingRows.length > 0) return existingRows;
+
+  const options = {
+    onConflict: "id",
+    ignoreDuplicates: true,
+  };
+  let { error } = await supabase.from("categories").upsert(BUNDLED_CATEGORY_ROWS, options);
+  if (error && isMissingImageColumn(error.message)) {
+    const legacyRows = BUNDLED_CATEGORY_ROWS.map(({ image_url: _imageUrl, ...row }) => row);
+    ({ error } = await supabase.from("categories").upsert(legacyRows, options));
+  }
+  if (error) throw new Error(error.message);
+
+  const rows = await fetchCategoryRowsFromDatabase();
+  if (rows.length === 0) throw new Error("تعذّر تجهيز القطاعات الافتراضية للإدارة.");
+  await cacheCategoryRows(rows);
+  publishCategoryRows(rows);
   return rows;
 }
 
-/**
- * Categories loaded from the database (managed in the admin dashboard),
- * falling back to the bundled static list until the first load resolves.
- */
+export async function fetchCategoryRows(): Promise<CategoryRow[]> {
+  const rows = await fetchCategoryRowsWithCacheFallback();
+  await cacheCategoryRows(rows);
+  return rows;
+}
+
+export async function refreshCategoryRows(): Promise<CategoryRow[] | null> {
+  const revision = ++categoryRevision;
+  const rows = await fetchCategoryRowsWithCacheFallback();
+  if (revision !== categoryRevision) return null;
+  await cacheCategoryRows(rows);
+  if (revision !== categoryRevision) return null;
+  publishCategoryRows(rows);
+  return rows;
+}
+
+/** Database-managed categories, with the bundled directory as the empty-table fallback. */
 export function useCategories() {
   const [rows, setRows] = useState<CategoryRow[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
 
   const reload = useCallback(async (): Promise<CategoryRow[] | null> => {
     setLoading(true);
+    setLoadError(false);
     try {
-      const nextRows = await fetchCategoryRows();
+      const nextRows = await refreshCategoryRows();
+      if (!nextRows) return null;
       setRows(nextRows);
-      window.dispatchEvent(
-        new CustomEvent(OFFLINE_PUBLIC_SYNC_EVENT, {
-          detail: { categories: nextRows },
-        }),
-      );
       return nextRows;
     } catch {
       setRows(null);
+      setLoadError(true);
       return null;
     } finally {
       setLoading(false);
@@ -151,18 +227,37 @@ export function useCategories() {
   useEffect(() => {
     const onPublicDataSync = (event: Event) => {
       const rows = (event as CustomEvent<{ categories?: unknown }>).detail?.categories;
-      if (isCategoryRows(rows)) setRows(rows);
+      if (isCategoryRows(rows)) {
+        categoryRevision += 1;
+        setRows(rows);
+        setLoadError(false);
+      }
     };
     window.addEventListener(OFFLINE_PUBLIC_SYNC_EVENT, onPublicDataSync);
     return () => window.removeEventListener(OFFLINE_PUBLIC_SYNC_EVENT, onPublicDataSync);
   }, []);
 
-  const sectors: Sector[] = rows && rows.length > 0 ? buildSectors(rows) : SECTORS;
-  const hidden = new Set((rows ?? []).filter((r) => !r.parent_id && r.is_hidden).map((r) => r.id));
-  const visibleSectors =
-    rows && rows.length > 0
-      ? sectors.filter((s) => !hidden.has(s.id))
-      : sectors.filter((s) => s.id !== "misc");
+  const usingBundledRows = !rows || rows.length === 0;
+  const displayRows = usingBundledRows ? BUNDLED_CATEGORY_ROWS : rows;
+  const sectors = useMemo<Sector[]>(
+    () => (usingBundledRows ? SECTORS : buildSectors(displayRows)),
+    [displayRows, usingBundledRows],
+  );
+  const visibleSectors = useMemo(() => {
+    if (usingBundledRows) return sectors.filter((sector) => sector.id !== "misc");
+    const hidden = new Set(
+      displayRows.filter((row) => !row.parent_id && row.is_hidden).map((row) => row.id),
+    );
+    return sectors.filter((sector) => !hidden.has(sector.id));
+  }, [displayRows, sectors, usingBundledRows]);
 
-  return { rows: rows ?? [], sectors, visibleSectors, loading, reload };
+  return {
+    rows: displayRows,
+    usingBundledRows,
+    loadError,
+    sectors,
+    visibleSectors,
+    loading,
+    reload,
+  };
 }

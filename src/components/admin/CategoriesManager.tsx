@@ -3,23 +3,31 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { toastFail } from "@/lib/toast-ar";
 import { supabase } from "@/integrations/supabase/client";
-import { useCategories, subRowId, type CategoryRow } from "@/hooks/useCategories";
+import {
+  ensureBundledCategoriesPersisted,
+  useCategories,
+  subRowId,
+  type CategoryRow,
+} from "@/hooks/useCategories";
 import { Skeleton } from "@/components/ui/skeleton";
 import { preventOfflineAction } from "@/lib/offline-actions";
+
+interface DraftSubsection {
+  key: string;
+  title: string;
+  description: string;
+}
 
 interface FormState {
   id: string;
   parent_id: string | null;
   title: string;
   description: string;
-  keywords: string;
   sort_order: number;
   is_hidden: boolean;
   isNew: boolean;
   image_url: string | null;
-  firstSubsectionTitle: string;
-  firstSubsectionDescription: string;
-  firstSubsectionKeywords: string;
+  newSubsections: DraftSubsection[];
 }
 
 const emptyForm = (parent: string | null): FormState => ({
@@ -27,14 +35,11 @@ const emptyForm = (parent: string | null): FormState => ({
   parent_id: parent,
   title: "",
   description: "",
-  keywords: "",
   sort_order: 0,
   is_hidden: false,
   isNew: true,
   image_url: null,
-  firstSubsectionTitle: "",
-  firstSubsectionDescription: "",
-  firstSubsectionKeywords: "",
+  newSubsections: parent ? [] : [{ key: crypto.randomUUID(), title: "", description: "" }],
 });
 
 const MAX_SOURCE_IMAGE_BYTES = 8 * 1024 * 1024;
@@ -65,13 +70,6 @@ function subsectionId(row: CategoryRow): string {
   return row.parent_id && row.id.startsWith(`${row.parent_id}:`)
     ? row.id.slice(row.parent_id.length + 1)
     : row.id;
-}
-
-function splitKeywords(value: string): string[] {
-  return value
-    .split(/[،,\n]/)
-    .map((keyword) => keyword.trim())
-    .filter(Boolean);
 }
 
 function uniqueId(base: string, rows: CategoryRow[]): string {
@@ -106,7 +104,7 @@ async function compressCategoryImage(file: File): Promise<File> {
 }
 
 export function CategoriesManager() {
-  const { rows, loading, reload } = useCategories();
+  const { rows, loading, reload, usingBundledRows, loadError } = useCategories();
   const [form, setForm] = useState<FormState | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -146,20 +144,52 @@ export function CategoriesManager() {
   const updateForm = (patch: Partial<FormState>) =>
     setForm((current) => (current ? { ...current, ...patch } : current));
 
+  const addDraftSubsection = () =>
+    setForm((current) =>
+      current
+        ? {
+            ...current,
+            newSubsections: [
+              ...current.newSubsections,
+              { key: crypto.randomUUID(), title: "", description: "" },
+            ],
+          }
+        : current,
+    );
+
+  const updateDraftSubsection = (key: string, patch: Partial<DraftSubsection>) =>
+    setForm((current) =>
+      current
+        ? {
+            ...current,
+            newSubsections: current.newSubsections.map((subsection) =>
+              subsection.key === key ? { ...subsection, ...patch } : subsection,
+            ),
+          }
+        : current,
+    );
+
+  const removeDraftSubsection = (key: string) =>
+    setForm((current) =>
+      current
+        ? {
+            ...current,
+            newSubsections: current.newSubsections.filter((subsection) => subsection.key !== key),
+          }
+        : current,
+    );
+
   const startEdit = (row: CategoryRow) => {
     openForm({
       id: row.id,
       parent_id: row.parent_id,
       title: row.title,
       description: row.description ?? "",
-      keywords: (row.keywords ?? []).join("، "),
       sort_order: row.sort_order,
       is_hidden: row.is_hidden,
       isNew: false,
       image_url: row.image_url ?? null,
-      firstSubsectionTitle: "",
-      firstSubsectionDescription: "",
-      firstSubsectionKeywords: "",
+      newSubsections: [],
     });
   };
 
@@ -206,60 +236,116 @@ export function CategoriesManager() {
       toast.error(form.parent_id ? "عنوان القسم قصير جدًا." : "عنوان القطاع قصير جدًا.");
       return;
     }
-    const firstSubsectionTitle = form.firstSubsectionTitle.trim();
-    const hasFirstSubsectionDetails =
-      form.firstSubsectionDescription.trim().length > 0 ||
-      form.firstSubsectionKeywords.trim().length > 0;
-    if (!form.parent_id && form.isNew && hasFirstSubsectionDetails && !firstSubsectionTitle) {
-      toast.error("أدخل عنوان القسم الأول أو اترك حقوله فارغة.");
+    const newSubsections = form.newSubsections.map((subsection) => ({
+      ...subsection,
+      title: subsection.title.trim(),
+      description: subsection.description.trim(),
+    }));
+    if (!form.parent_id && form.isNew && (!form.image_url || !safePreviewUrl(form.image_url))) {
+      toast.error("صورة القطاع إلزامية. اختر صورة صالحة وارفعها قبل الحفظ.");
       return;
     }
-    if (firstSubsectionTitle && firstSubsectionTitle.length < 2) {
-      toast.error("عنوان القسم الأول قصير جدًا.");
+    if (
+      !form.parent_id &&
+      form.isNew &&
+      (newSubsections.length === 0 ||
+        newSubsections.some((subsection) => subsection.title.length < 2))
+    ) {
+      toast.error("أدخل عنوانًا صالحًا لكل قسم، مع إضافة قسم واحد على الأقل.");
       return;
     }
+    if (form.isNew) {
+      const normalizeTitle = (value: string) => value.trim().replace(/\s+/g, " ").toLowerCase();
+      const duplicateSector =
+        !form.parent_id &&
+        parents.some((parent) => normalizeTitle(parent.title) === normalizeTitle(form.title));
+      const duplicateSubsection =
+        !!form.parent_id &&
+        childrenOf(form.parent_id).some(
+          (child) => normalizeTitle(child.title) === normalizeTitle(form.title),
+        );
+      const draftTitles = newSubsections.map((subsection) => normalizeTitle(subsection.title));
+      const duplicateDraftSubsections = new Set(draftTitles).size !== draftTitles.length;
+      if (duplicateSector || duplicateSubsection || duplicateDraftSubsections) {
+        toast.error("يوجد قطاع أو قسم بالعنوان نفسه. اختر عنوانًا مختلفًا.");
+        return;
+      }
+    }
+
     setSaving(true);
-    const payload = {
-      parent_id: form.parent_id,
-      title: form.title.trim(),
-      description: form.description.trim() || null,
-      keywords: splitKeywords(form.keywords),
-      sort_order: Number(form.sort_order) || 0,
-      is_hidden: form.parent_id ? false : form.is_hidden,
-      ...(form.image_url ? { image_url: form.image_url } : {}),
-    };
     try {
+      const persistedRows = await ensureBundledCategoriesPersisted();
       if (form.isNew) {
         const baseSlug = slugify(form.title) || `sector-${Date.now()}`;
         const id = form.parent_id
-          ? uniqueId(subRowId(form.parent_id, baseSlug), rows)
-          : uniqueId(baseSlug, rows);
-        const newRows = [{ id, ...payload }];
-        if (!form.parent_id && firstSubsectionTitle) {
-          const subsectionSlug = slugify(firstSubsectionTitle) || `sub-${Date.now()}`;
-          const subsectionRowId = uniqueId(subRowId(id, subsectionSlug), rows);
+          ? uniqueId(subRowId(form.parent_id, baseSlug), persistedRows)
+          : uniqueId(baseSlug, persistedRows);
+        const newRows: CategoryRow[] = [];
+
+        if (form.parent_id) {
           newRows.push({
-            id: subsectionRowId,
-            parent_id: id,
-            title: firstSubsectionTitle,
-            description: form.firstSubsectionDescription.trim() || null,
-            keywords: splitKeywords(form.firstSubsectionKeywords),
-            sort_order: 0,
+            id,
+            parent_id: form.parent_id,
+            title: form.title.trim(),
+            icon: null,
+            description: form.description.trim() || null,
+            keywords: [],
+            sort_order: persistedRows.filter((row) => row.parent_id === form.parent_id).length,
             is_hidden: false,
           });
+        } else {
+          newRows.push({
+            id,
+            parent_id: null,
+            title: form.title.trim(),
+            image_url: form.image_url,
+            icon: null,
+            description: form.description.trim() || null,
+            keywords: [],
+            sort_order: Number(form.sort_order) || 0,
+            is_hidden: form.is_hidden,
+          });
+
+          for (const [index, subsection] of newSubsections.entries()) {
+            const subsectionSlug = slugify(subsection.title) || `sub-${Date.now()}-${index}`;
+            const subsectionId = uniqueId(subRowId(id, subsectionSlug), [
+              ...persistedRows,
+              ...newRows,
+            ]);
+            newRows.push({
+              id: subsectionId,
+              parent_id: id,
+              title: subsection.title,
+              icon: null,
+              description: subsection.description || null,
+              keywords: [],
+              sort_order: index,
+              is_hidden: false,
+            });
+          }
         }
+
         const { error } = await supabase.from("categories").insert(newRows);
         if (error) throw new Error(error.message);
-        toast.success(
-          !form.parent_id && firstSubsectionTitle
-            ? "تمت إضافة القطاع والقسم الأول ✓"
-            : form.parent_id
-              ? "تمت إضافة القسم ✓"
-              : "تمت إضافة القطاع ✓",
-        );
+        toast.success(form.parent_id ? "تمت إضافة القسم ✓" : "تمت إضافة القطاع وأقسامه ✓");
       } else {
-        const { error } = await supabase.from("categories").update(payload).eq("id", form.id);
+        const payload = {
+          parent_id: form.parent_id,
+          title: form.title.trim(),
+          description: form.description.trim() || null,
+          sort_order: Number(form.sort_order) || 0,
+          is_hidden: form.parent_id ? false : form.is_hidden,
+          ...(form.image_url ? { image_url: form.image_url } : {}),
+        };
+        const { data, error } = await supabase
+          .from("categories")
+          .update(payload)
+          .eq("id", form.id)
+          .select("id")
+          .maybeSingle();
         if (error) throw new Error(error.message);
+        if (!data)
+          throw new Error("لم يعد هذا القطاع أو القسم موجودًا. حدّث القائمة ثم حاول مجددًا.");
         toast.success("تم حفظ التعديلات ✓");
       }
       closeForm();
@@ -296,6 +382,7 @@ export function CategoriesManager() {
           const { count, error } = await supabase
             .from("shops")
             .select("id", { count: "exact", head: true })
+            .eq("sector_id", deleteTarget.id)
             .in("subsection_id", [...new Set(childIds)]);
           if (error) throw new Error(error.message);
           hasLinkedShops = hasLinkedShops || (count ?? 0) > 0;
@@ -305,6 +392,7 @@ export function CategoriesManager() {
         const { count, error } = await supabase
           .from("shops")
           .select("id", { count: "exact", head: true })
+          .eq("sector_id", deleteTarget.parent_id)
           .in("subsection_id", childIds);
         if (error) throw new Error(error.message);
         hasLinkedShops = (count ?? 0) > 0;
@@ -316,9 +404,21 @@ export function CategoriesManager() {
         );
         return;
       }
+      if (!deleteTarget.parent_id && parents.length === 1) {
+        toast.error("يجب الإبقاء على قطاع واحد على الأقل في الدليل.");
+        return;
+      }
 
-      const { error } = await supabase.from("categories").delete().eq("id", deleteTarget.id);
+      await ensureBundledCategoriesPersisted();
+      const { data, error } = await supabase
+        .from("categories")
+        .delete()
+        .eq("id", deleteTarget.id)
+        .select("id")
+        .maybeSingle();
       if (error) throw new Error(error.message);
+      if (!data)
+        throw new Error("لم يعد هذا القطاع أو القسم موجودًا. حدّث القائمة ثم حاول مجددًا.");
       toast.success(deleteTarget.parent_id ? "تم حذف القسم ✓" : "تم حذف القطاع وأقسامه ✓");
       setDeleteTarget(null);
       await reload();
@@ -343,6 +443,17 @@ export function CategoriesManager() {
           + قطاع جديد
         </button>
       </div>
+
+      {usingBundledRows && !loading && (
+        <p
+          role="status"
+          className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs leading-5 text-muted-foreground"
+        >
+          {loadError
+            ? "تعذّر تحميل القطاعات من قاعدة البيانات؛ المعروض نسخة التصفح المضمّنة. أعد الاتصال لتطبيق أي تعديل."
+            : "جدول القطاعات فارغ حاليًا؛ المعروض هو نفس دليل الصفحة الرئيسية. سيُحفظ هذا الأساس بمعرّفاته الحالية عند أول إجراء إداري، دون تكرار أو تغيير ربط المحلات."}
+        </p>
+      )}
 
       {loading && (
         <div className="space-y-2" aria-busy="true">
@@ -491,6 +602,9 @@ export function CategoriesManager() {
               <input
                 value={form.title}
                 onChange={(event) => updateForm({ title: event.target.value })}
+                required
+                minLength={2}
+                maxLength={100}
                 className="mt-1 w-full bg-background border border-border rounded-xl px-3 py-2 text-sm font-normal"
               />
             </label>
@@ -508,7 +622,9 @@ export function CategoriesManager() {
             {!form.parent_id && (
               <>
                 <div className="space-y-2">
-                  <span className="block text-xs font-bold">صورة خلفية القطاع</span>
+                  <span className="block text-xs font-bold">
+                    صورة خلفية القطاع {form.isNew ? "*" : ""}
+                  </span>
                   <div className="relative h-36 overflow-hidden rounded-xl border border-border bg-hero sm:h-44">
                     {safePreviewUrl(previewUrl) && (
                       <img
@@ -520,18 +636,25 @@ export function CategoriesManager() {
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
                     <div className="absolute inset-x-0 bottom-0 p-4 text-white">
                       <span className="rounded-full bg-white/90 px-2.5 py-1 text-[10px] font-black text-foreground">
-                        {childrenOf(form.id).length +
-                          (form.isNew && form.firstSubsectionTitle.trim() ? 1 : 0)}{" "}
+                        {form.isNew
+                          ? form.newSubsections.filter((subsection) => subsection.title.trim())
+                              .length
+                          : childrenOf(form.id).length}{" "}
                         قسم
                       </span>
                       <h4 className="mt-2 font-black">{form.title || "عنوان القطاع"}</h4>
                       <p className="line-clamp-1 text-xs text-white/90">
                         {form.description ||
-                          form.firstSubsectionTitle ||
-                          childrenOf(form.id)
-                            .slice(0, 3)
-                            .map((child) => child.title)
-                            .join(" • ")}
+                          (form.isNew
+                            ? form.newSubsections
+                                .map((subsection) => subsection.title.trim())
+                                .filter(Boolean)
+                                .slice(0, 3)
+                                .join(" • ")
+                            : childrenOf(form.id)
+                                .slice(0, 3)
+                                .map((child) => child.title)
+                                .join(" • "))}
                       </p>
                     </div>
                   </div>
@@ -563,53 +686,64 @@ export function CategoriesManager() {
 
                 {form.isNew && (
                   <fieldset className="space-y-3 rounded-xl border border-border p-3">
-                    <legend className="px-1 text-xs font-bold">القسم الأول (اختياري)</legend>
-                    <label className="block text-xs font-bold">
-                      عنوان القسم
-                      <input
-                        value={form.firstSubsectionTitle}
-                        onChange={(event) =>
-                          updateForm({ firstSubsectionTitle: event.target.value })
-                        }
-                        className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-normal"
-                      />
-                    </label>
-                    <label className="block text-xs font-bold">
-                      تفاصيل القسم
-                      <textarea
-                        value={form.firstSubsectionDescription}
-                        onChange={(event) =>
-                          updateForm({ firstSubsectionDescription: event.target.value })
-                        }
-                        rows={2}
-                        className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-normal"
-                      />
-                    </label>
-                    <label className="block text-xs font-bold">
-                      كلمات بحث القسم
-                      <input
-                        value={form.firstSubsectionKeywords}
-                        onChange={(event) =>
-                          updateForm({ firstSubsectionKeywords: event.target.value })
-                        }
-                        placeholder="افصل الكلمات بفاصلة"
-                        className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-normal"
-                      />
-                    </label>
+                    <legend className="px-1 text-xs font-bold">الأقسام الفرعية *</legend>
+                    {form.newSubsections.map((subsection, index) => (
+                      <div
+                        key={subsection.key}
+                        className="space-y-2 rounded-xl border border-border bg-secondary/20 p-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-bold">القسم {index + 1} *</span>
+                          <button
+                            type="button"
+                            onClick={() => removeDraftSubsection(subsection.key)}
+                            className="rounded-lg border border-border bg-card px-2 py-1 text-xs font-bold text-emergency"
+                            aria-label={`حذف القسم ${index + 1}`}
+                          >
+                            حذف
+                          </button>
+                        </div>
+                        <label className="block text-xs font-bold">
+                          عنوان القسم *
+                          <input
+                            value={subsection.title}
+                            onChange={(event) =>
+                              updateDraftSubsection(subsection.key, { title: event.target.value })
+                            }
+                            required
+                            minLength={2}
+                            maxLength={100}
+                            className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-normal"
+                          />
+                        </label>
+                        <label className="block text-xs font-bold">
+                          تفاصيل القسم
+                          <textarea
+                            value={subsection.description}
+                            onChange={(event) =>
+                              updateDraftSubsection(subsection.key, {
+                                description: event.target.value,
+                              })
+                            }
+                            rows={2}
+                            maxLength={1000}
+                            className="mt-1 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-normal"
+                          />
+                        </label>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={addDraftSubsection}
+                      className="w-full rounded-xl border border-dashed border-primary/40 bg-primary/5 px-3 py-2 text-sm font-bold text-primary"
+                    >
+                      + إضافة قسم آخر
+                    </button>
                   </fieldset>
                 )}
               </>
             )}
 
-            <label className="block text-xs font-bold">
-              كلمات البحث (افصلها بفاصلة)
-              <textarea
-                value={form.keywords}
-                onChange={(event) => updateForm({ keywords: event.target.value })}
-                rows={2}
-                className="mt-1 w-full bg-background border border-border rounded-xl px-3 py-2 text-sm font-normal"
-              />
-            </label>
             <div className="flex items-center gap-3">
               <label className="text-xs font-bold flex-1">
                 الترتيب
