@@ -76,7 +76,7 @@ export function AdsSlider() {
     <section className="mb-8">
       <div className="flex items-center gap-2 mb-3">
         <h2 className="text-lg font-bold">📢 إعلانات</h2>
-        <span className="text-[10px] font-black bg-gold/20 text-gold rounded-full px-2 py-0.5 border border-gold/40">
+        <span className="text-[10px] font-black bg-gold/20 text-amber-800 dark:text-amber-300 rounded-full px-2 py-0.5 border border-gold/40">
           مموّل
         </span>
         <div className="flex-1 h-px bg-gold-gradient opacity-40" />
@@ -96,12 +96,13 @@ export function AdsSlider() {
         >
           <img
             src={ad.image}
-            srcSet={getUnsplashSrcSet(ad.image, [320, 400, 480, 640, 720])}
-            sizes="(max-width: 639px) calc(100vw - 2rem), 720px"
+            srcSet={getUnsplashSrcSet(ad.image, [320, 400, 480, 640, 720, 960, 1120])}
+            sizes="(max-width: 639px) calc(100vw - 2rem), (max-width: 1215px) calc(100vw - 4rem), 1120px"
             alt={ad.title}
             width={1280}
             height={720}
-            loading="lazy"
+            loading={i === 0 ? "eager" : "lazy"}
+            fetchPriority={i === 0 ? "high" : "auto"}
             decoding="async"
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
           />

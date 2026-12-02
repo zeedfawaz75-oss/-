@@ -57,44 +57,6 @@ function AdsPlaceholder() {
   );
 }
 
-function DeferredAdsSlider() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [shouldLoad, setShouldLoad] = useState(false);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-    if (!("IntersectionObserver" in window)) {
-      setShouldLoad(true);
-      return;
-    }
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry?.isIntersecting) {
-          setShouldLoad(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: "400px 0px" },
-    );
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, []);
-
-  return (
-    <div ref={containerRef}>
-      {shouldLoad ? (
-        <Suspense fallback={<AdsPlaceholder />}>
-          <AdsSlider />
-        </Suspense>
-      ) : (
-        <AdsPlaceholder />
-      )}
-    </div>
-  );
-}
-
 // Quick services — horizontal scroll strip on the home screen
 const QUICK_SERVICES: {
   id: string;
@@ -358,7 +320,11 @@ function DirectoryPage() {
       {!activeSubId && (
         <div>
           <div className="max-w-6xl mx-auto px-4 w-full">
-            {!activeSector && !query.trim() && <DeferredAdsSlider />}
+            {!activeSector && !query.trim() && (
+              <Suspense fallback={<AdsPlaceholder />}>
+                <AdsSlider />
+              </Suspense>
+            )}
 
             {!query.trim() && !activeSector && availableQuickServices.length > 0 && (
               <section className="mt-4 mb-3 -mx-4 px-4">
@@ -523,7 +489,9 @@ function DirectoryPage() {
                   >
                     <span>⭐ الأكثر زيارة</span>
                     {mounted && mostVisited.length > 0 && (
-                      <span className="text-gold">({mostVisited.length})</span>
+                      <span className="text-amber-800 dark:text-amber-300">
+                        ({mostVisited.length})
+                      </span>
                     )}
                     <span
                       aria-hidden
