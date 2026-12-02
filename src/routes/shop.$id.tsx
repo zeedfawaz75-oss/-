@@ -20,6 +20,7 @@ import { toWaNumber } from "@/lib/wa-notify";
 import { ShopBadges } from "@/components/ShopBadges";
 import { preventOfflineAction } from "@/lib/offline-actions";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PublicHeader } from "@/components/PublicHeader";
 
 export const Route = createFileRoute("/shop/$id")({
   head: () => ({
@@ -34,6 +35,7 @@ export const Route = createFileRoute("/shop/$id")({
 function ShopPage() {
   const { id } = Route.useParams();
   const navigate = useNavigate();
+  const [directoryQuery, setDirectoryQuery] = useState("");
   const { sectors } = useCategories();
   const [shop, setShop] = useState<Shop | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,9 +79,20 @@ function ShopPage() {
     };
   }, [id, retryAttempt]);
 
+  const searchDirectory = () => navigate({ to: "/", search: { q: directoryQuery.trim() } });
+  const publicHeader = (
+    <PublicHeader
+      searchValue={directoryQuery}
+      onSearchChange={setDirectoryQuery}
+      onHome={() => navigate({ to: "/", search: { q: "" } })}
+      onSearchSubmit={searchDirectory}
+    />
+  );
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background pb-24" aria-busy="true">
+        {publicHeader}
         <Skeleton className="h-64 w-full rounded-none sm:h-80" />
         <div className="relative mx-auto -mt-6 max-w-3xl px-4">
           <div className="space-y-4 rounded-2xl border border-border bg-card p-5 shadow-elegant">
@@ -103,31 +116,37 @@ function ShopPage() {
   if (notFound || !shop) {
     if (requestError) {
       return (
-        <div className="min-h-screen grid place-items-center p-6 text-center">
-          <div>
-            <div className="text-5xl mb-3">⚠️</div>
-            <h1 className="text-lg font-black mb-2">تعذّر تحميل تفاصيل المحل</h1>
-            <p className="text-sm text-muted-foreground mb-4">تحقق من اتصالك وحاول مجددًا.</p>
-            <button
-              type="button"
-              onClick={() => setRetryAttempt((attempt) => attempt + 1)}
-              className="rounded-xl bg-primary px-5 py-2 font-bold text-primary-foreground"
-            >
-              إعادة المحاولة
-            </button>
+        <div className="flex min-h-screen flex-col bg-background">
+          {publicHeader}
+          <div className="grid flex-1 place-items-center p-6 text-center">
+            <div>
+              <div className="text-5xl mb-3">⚠️</div>
+              <h1 className="text-lg font-black mb-2">تعذّر تحميل تفاصيل المحل</h1>
+              <p className="text-sm text-muted-foreground mb-4">تحقق من اتصالك وحاول مجددًا.</p>
+              <button
+                type="button"
+                onClick={() => setRetryAttempt((attempt) => attempt + 1)}
+                className="rounded-xl bg-primary px-5 py-2 font-bold text-primary-foreground"
+              >
+                إعادة المحاولة
+              </button>
+            </div>
           </div>
         </div>
       );
     }
 
     return (
-      <div className="min-h-screen grid place-items-center p-6 text-center">
-        <div>
-          <div className="text-5xl mb-3">😕</div>
-          <h1 className="text-lg font-black mb-2">المحل غير موجود</h1>
-          <Link to="/" className="text-primary underline">
-            العودة للرئيسية
-          </Link>
+      <div className="flex min-h-screen flex-col bg-background">
+        {publicHeader}
+        <div className="grid flex-1 place-items-center p-6 text-center">
+          <div>
+            <div className="text-5xl mb-3">😕</div>
+            <h1 className="text-lg font-black mb-2">المحل غير موجود</h1>
+            <Link to="/" className="text-primary underline">
+              العودة للرئيسية
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -183,6 +202,7 @@ function ShopPage() {
 
   return (
     <div className="min-h-screen bg-background pb-24">
+      {publicHeader}
       {/* Hero image with heart top-left */}
       <div className="relative h-64 sm:h-80 bg-secondary overflow-hidden">
         {imgOpen && imageSrc && (
