@@ -139,6 +139,7 @@ export function UsersManager() {
             className="flex-1 bg-card border border-border rounded-xl px-3 py-2 text-sm"
           />
           <button
+            type="button"
             onClick={() => void refreshUsers(false)}
             className="bg-secondary border border-border rounded-xl px-3 py-2 text-sm font-bold"
           >
@@ -198,6 +199,7 @@ export function UsersManager() {
                     ))}
                   </select>
                   <button
+                    type="button"
                     disabled={busy === u.id}
                     onClick={() => {
                       setPwUser(u);
@@ -209,6 +211,7 @@ export function UsersManager() {
                     🔑 كلمة المرور
                   </button>
                   <button
+                    type="button"
                     disabled={busy === u.id}
                     onClick={() => toggleBan(u)}
                     className={`rounded-xl px-3 py-1.5 text-xs font-bold disabled:opacity-50 ${u.banned ? "bg-primary text-primary-foreground" : "bg-emergency text-emergency-foreground"}`}
@@ -253,6 +256,7 @@ export function UsersManager() {
             />
             <div className="flex gap-2">
               <button
+                type="button"
                 onClick={savePassword}
                 disabled={busy === pwUser.id}
                 className="flex-1 bg-primary text-primary-foreground rounded-xl py-2 text-sm font-bold disabled:opacity-50"
@@ -260,6 +264,7 @@ export function UsersManager() {
                 حفظ
               </button>
               <button
+                type="button"
                 onClick={() => setPwUser(null)}
                 className="flex-1 bg-secondary border border-border rounded-xl py-2 text-sm font-bold"
               >

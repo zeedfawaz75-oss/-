@@ -69,7 +69,12 @@
   --input: oklch(0.92 0.02 150);
   --ring: oklch(0.55 0.14 158);
 
-  --gradient-hero: linear-gradient(135deg, oklch(0.32 0.11 158) 0%, oklch(0.42 0.13 158) 50%, oklch(0.55 0.16 158) 100%);
+  --gradient-hero: linear-gradient(
+    135deg,
+    oklch(0.32 0.11 158) 0%,
+    oklch(0.42 0.13 158) 50%,
+    oklch(0.55 0.16 158) 100%
+  );
   --gradient-gold: linear-gradient(135deg, oklch(0.82 0.14 85) 0%, oklch(0.72 0.16 75) 100%);
   --gradient-card: linear-gradient(160deg, oklch(1 0 0) 0%, oklch(0.97 0.02 150) 100%);
 
@@ -104,8 +109,30 @@
 }
 
 @layer base {
-  * { border-color: var(--color-border); }
-  html { direction: rtl; }
+  * {
+    border-color: var(--color-border);
+  }
+  html {
+    direction: rtl;
+  }
+  button > svg,
+  a > svg {
+    flex-shrink: 0;
+  }
+  [dir="ltr"] {
+    direction: ltr;
+    unicode-bidi: plaintext;
+  }
+  input[dir="ltr"],
+  textarea[dir="ltr"],
+  select[dir="ltr"] {
+    text-align: left;
+  }
+  input[type="tel"],
+  input[inputmode="tel"] {
+    direction: ltr;
+    text-align: left;
+  }
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);
@@ -118,19 +145,33 @@
 }
 
 @layer utilities {
-  .bg-hero { background-image: var(--gradient-hero); }
-  .bg-gold-gradient { background-image: var(--gradient-gold); }
-  .bg-card-gradient { background-image: var(--gradient-card); }
-  .shadow-elegant { box-shadow: var(--shadow-elegant); }
-  .shadow-gold { box-shadow: var(--shadow-gold); }
-  .shadow-soft { box-shadow: var(--shadow-soft); }
-  .transition-smooth { transition: var(--transition-smooth); }
-  .text-gold { color: var(--color-gold); }
+  .bg-hero {
+    background-image: var(--gradient-hero);
+  }
+  .bg-gold-gradient {
+    background-image: var(--gradient-gold);
+  }
+  .bg-card-gradient {
+    background-image: var(--gradient-card);
+  }
+  .shadow-elegant {
+    box-shadow: var(--shadow-elegant);
+  }
+  .shadow-gold {
+    box-shadow: var(--shadow-gold);
+  }
+  .shadow-soft {
+    box-shadow: var(--shadow-soft);
+  }
+  .transition-smooth {
+    transition: var(--transition-smooth);
+  }
+  .text-gold {
+    color: var(--color-gold);
+  }
 
   .arabesque-border {
-    background-image:
-      linear-gradient(var(--color-card), var(--color-card)),
-      var(--gradient-gold);
+    background-image: linear-gradient(var(--color-card), var(--color-card)), var(--gradient-gold);
     background-origin: border-box;
     background-clip: padding-box, border-box;
     border: 2px solid transparent;
@@ -143,30 +184,54 @@
 .dark .on-light {
   color: oklch(0.18 0.045 160) !important;
 }
-.dark [class*="bg-white"]:not([class*="bg-white/1"]):not([class*="bg-white/2"]):not([class*="bg-white/3"]) {
+.dark
+  [class*="bg-white"]:not([class*="bg-white/1"]):not([class*="bg-white/2"]):not(
+    [class*="bg-white/3"]
+  ) {
   color: oklch(0.18 0.045 160);
 }
 
 @keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes scale-in {
-  from { opacity: 0; transform: scale(0.96); }
-  to { opacity: 1; transform: scale(1); }
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
-.animate-fade-in-up { animation: fade-in-up 0.5s cubic-bezier(0.4,0,0.2,1) both; }
-.animate-scale-in { animation: scale-in 0.4s cubic-bezier(0.4,0,0.2,1) both; }
+.animate-fade-in-up {
+  animation: fade-in-up 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.animate-scale-in {
+  animation: scale-in 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
 
 /* Native-app feel: lock zoom and rubber-band scroll, allow vertical pan only */
-html, body {
+html,
+body {
   touch-action: pan-y;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overscroll-behavior-y: contain;
   -webkit-tap-highlight-color: transparent;
 }
-input, textarea, select { font-size: 16px; } /* prevents iOS auto-zoom on focus */
+input,
+textarea,
+select {
+  font-size: 16px;
+} /* prevents iOS auto-zoom on focus */
 
 /* Sector banner cards */
 .sector-banner {
@@ -176,30 +241,40 @@ input, textarea, select { font-size: 16px; } /* prevents iOS auto-zoom on focus 
   isolation: isolate;
   min-height: 140px;
   color: #fff;
-  box-shadow: 0 10px 30px -12px rgba(0,0,0,0.35);
-  transition: transform .35s cubic-bezier(.4,0,.2,1), box-shadow .35s;
+  box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.35s;
 }
 .sector-banner::before {
   content: "";
-  position: absolute; inset: 0; z-index: -2;
-  background-image: var(--sector-gradient, linear-gradient(135deg,#0f3460,#16213e));
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background-image: var(--sector-gradient, linear-gradient(135deg, #0f3460, #16213e));
 }
 .sector-banner::after {
   content: "";
-  position: absolute; inset: 0; z-index: -1;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background:
-    radial-gradient(circle at 85% 15%, rgba(255,255,255,.22), transparent 45%),
-    radial-gradient(circle at 15% 95%, rgba(0,0,0,.35), transparent 55%),
-    repeating-linear-gradient(45deg, rgba(255,255,255,.05) 0 2px, transparent 2px 14px);
+    radial-gradient(circle at 85% 15%, rgba(255, 255, 255, 0.22), transparent 45%),
+    radial-gradient(circle at 15% 95%, rgba(0, 0, 0, 0.35), transparent 55%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 14px);
 }
-.sector-banner:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -14px rgba(0,0,0,0.45); }
+.sector-banner:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.45);
+}
 .sector-banner .sector-emoji {
   position: absolute;
-  left: -10px; bottom: -22px;
+  left: -10px;
+  bottom: -22px;
   font-size: 130px;
   line-height: 1;
-  opacity: .22;
-  filter: drop-shadow(0 6px 10px rgba(0,0,0,.4));
+  opacity: 0.22;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.4));
   transform: rotate(-8deg);
   pointer-events: none;
 }

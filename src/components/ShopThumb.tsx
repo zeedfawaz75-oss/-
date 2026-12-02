@@ -20,6 +20,8 @@ export function ShopThumb({ url, name, className = "", linkable = false }: Props
     <img
       src={src}
       alt={`صورة ${name}`}
+      width={480}
+      height={480}
       loading="lazy"
       decoding="async"
       className="w-full h-full object-cover"

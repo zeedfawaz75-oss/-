@@ -36,6 +36,10 @@ export function AccountSettingsDialog({
   const [notice, setNotice] = useState<string | null>(null);
   const changePhone = useServerFn(changeAccountPhone);
 
+  const closeIfIdle = () => {
+    if (!savingRef.current) onClose();
+  };
+
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (savingRef.current || preventOfflineAction()) return;
@@ -79,12 +83,8 @@ export function AccountSettingsDialog({
           ? "تم تحديث رقم الجوال، لكن تعذّر تحديث الجلسة الحالية. قد تحتاج إلى تسجيل الدخول مجددًا."
           : "تم تحديث رقم جوالك في حسابك بنجاح.",
       );
-    } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? submitError.message
-          : "تعذّر تحديث رقم الجوال. تحقق من بياناتك وحاول مرة أخرى.",
-      );
+    } catch {
+      setError("تعذّر تحديث رقم الجوال. تحقق من بياناتك والاتصال ثم حاول مجددًا.");
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -94,7 +94,7 @@ export function AccountSettingsDialog({
   return (
     <div
       className="fixed inset-0 z-[130] grid place-items-center bg-black/50 backdrop-blur-sm p-4"
-      onClick={onClose}
+      onClick={closeIfIdle}
     >
       <section
         role="dialog"
@@ -108,7 +108,7 @@ export function AccountSettingsDialog({
           <h2 id="account-settings-title" className="font-black text-lg">
             إعدادات الحساب
           </h2>
-          <ModalCloseButton onClose={onClose} />
+          <ModalCloseButton onClose={closeIfIdle} />
         </header>
 
         <div className="space-y-4 p-4">
@@ -117,7 +117,7 @@ export function AccountSettingsDialog({
             محلاتي».
           </p>
 
-          <form onSubmit={submit} className="space-y-3">
+          <form onSubmit={submit} className="space-y-3" aria-busy={saving}>
             <h3 className="font-bold">تغيير رقم الجوال</h3>
             <label className="block text-xs font-bold">
               رقم الجوال الجديد
@@ -193,6 +193,7 @@ export function AccountSettingsDialog({
             <button
               type="submit"
               disabled={saving}
+              aria-busy={saving}
               className="w-full rounded-xl bg-primary py-2.5 font-bold text-primary-foreground disabled:opacity-50"
             >
               {saving ? "جارٍ التحقق والحفظ..." : "تحديث رقم الجوال"}

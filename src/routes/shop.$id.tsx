@@ -194,6 +194,8 @@ function ShopPage() {
             <img
               src={imageSrc}
               alt={shop.name}
+              width={960}
+              height={720}
               className="max-w-full max-h-[85vh] object-contain rounded-xl shadow-elegant"
               onClick={(e) => e.stopPropagation()}
             />
@@ -214,7 +216,13 @@ function ShopPage() {
             className="block w-full h-full"
             aria-label="معاينة صورة المحل"
           >
-            <img src={imageSrc} alt={shop.name} className="w-full h-full object-cover" />
+            <img
+              src={imageSrc}
+              alt={shop.name}
+              width={960}
+              height={720}
+              className="w-full h-full object-cover"
+            />
           </button>
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-secondary to-muted" />
@@ -223,6 +231,7 @@ function ShopPage() {
 
         {/* Back */}
         <button
+          type="button"
           onClick={() => navigate({ to: "/" })}
           className="absolute top-3 right-3 inline-flex h-10 items-center justify-center rounded-full bg-white/90 px-3 text-sm font-bold shadow-md backdrop-blur on-light"
           aria-label="رجوع"
@@ -232,6 +241,7 @@ function ShopPage() {
 
         {/* Heart top-left with pop animation */}
         <button
+          type="button"
           onClick={handleToggleFav}
           aria-label={fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
           title={fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
@@ -264,6 +274,8 @@ function ShopPage() {
                 <img
                   src={imageSrc}
                   alt={`صورة ${shop.name}`}
+                  width={480}
+                  height={480}
                   className="w-full h-full object-cover"
                 />
                 <span className="absolute inset-0 grid place-items-center bg-black/40 text-white text-lg opacity-0 group-hover:opacity-100 transition-opacity">
@@ -375,6 +387,7 @@ function ShopPage() {
           {/* Share */}
           <div>
             <button
+              type="button"
               onClick={handleShare}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-3 font-black text-sm bg-secondary border border-border text-foreground hover:bg-accent transition-smooth"
             >
@@ -385,6 +398,7 @@ function ShopPage() {
           {/* Primary: Book Service */}
           {showBooking && (
             <button
+              type="button"
               onClick={() => setBookingOpen(true)}
               className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-4 font-black text-base text-white shadow-elegant hover:opacity-95 transition-smooth"
               style={{ background: "linear-gradient(135deg,#ff8a00 0%,#e94e1b 100%)" }}
@@ -395,6 +409,7 @@ function ShopPage() {
 
           {/* Row 3: Rate (Gold) */}
           <button
+            type="button"
             onClick={() => handleRate(userRating >= 5 ? 5 : (userRating || 4) + 1)}
             className="w-full inline-flex items-center justify-center gap-2 rounded-xl py-3 font-black text-sm bg-gold-gradient text-gold-foreground shadow-gold hover:opacity-95 transition-smooth"
           >

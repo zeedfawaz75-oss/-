@@ -90,6 +90,7 @@ export default function InstallPrompt() {
           <Share className="h-5 w-5 shrink-0 text-primary" aria-hidden />
         ) : (
           <button
+            type="button"
             onClick={install}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90"
           >
@@ -98,6 +99,7 @@ export default function InstallPrompt() {
           </button>
         )}
         <button
+          type="button"
           onClick={dismiss}
           aria-label="إغلاق"
           className="shrink-0 rounded-lg p-1.5 text-muted-foreground hover:bg-secondary"

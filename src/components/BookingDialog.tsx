@@ -73,6 +73,9 @@ export function BookingDialog({ shop, open, onClose }: Props) {
               رقم هاتفك *
             </label>
             <input
+              type="tel"
+              inputMode="tel"
+              aria-label="رقم هاتفك"
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
               dir="ltr"

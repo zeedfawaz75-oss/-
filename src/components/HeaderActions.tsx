@@ -45,7 +45,7 @@ function timeAgo(ts: number) {
 
 /** Shared glass pill style for every header control. */
 const ICON_BTN =
-  "relative w-10 h-10 grid place-items-center rounded-full bg-white/12 backdrop-blur-md border border-white/20 text-[17px] leading-none shadow-sm hover:bg-white/22 active:scale-95 transition-smooth";
+  "relative w-10 h-10 shrink-0 grid place-items-center rounded-full bg-white/12 backdrop-blur-md border border-white/20 text-[17px] leading-none shadow-sm hover:bg-white/22 active:scale-95 transition-smooth [&_svg]:shrink-0";
 
 function Badge({ count, tone = "emergency" }: { count: number; tone?: "emergency" | "gold" }) {
   if (count <= 0) return null;
@@ -212,8 +212,10 @@ export function HeaderActions() {
         {/* Notifications */}
         <div className="relative">
           <button
+            type="button"
             onClick={toggleBell}
             aria-label="الإشعارات"
+            aria-expanded={open}
             title="الإشعارات"
             className={ICON_BTN}
           >
@@ -223,12 +225,18 @@ export function HeaderActions() {
 
           {open && (
             <>
-              <div className="fixed inset-0 z-[99998] bg-black/20" onClick={() => setOpen(false)} />
+              <button
+                type="button"
+                aria-label="إغلاق الإشعارات"
+                className="fixed inset-0 z-[99998] cursor-default bg-black/20"
+                onClick={() => setOpen(false)}
+              />
               <div className="absolute top-12 right-0 w-72 max-w-[85vw] bg-card text-foreground rounded-2xl shadow-elegant border border-border z-[99999] animate-fade-in-up">
                 <div className="flex items-center justify-between p-3 border-b border-border bg-secondary/50">
                   <span className="font-black text-sm">🔔 الإشعارات</span>
                   {items.length > 0 && (
                     <button
+                      type="button"
                       onClick={clear}
                       className="text-[11px] text-muted-foreground hover:text-emergency font-bold"
                     >
@@ -279,6 +287,7 @@ export function HeaderActions() {
         {/* Favorites — compact dropdown */}
         <div className="relative">
           <button
+            type="button"
             onClick={() => {
               setOpen(false);
               setFavOpen((v) => !v);
@@ -294,8 +303,10 @@ export function HeaderActions() {
 
           {favOpen && (
             <>
-              <div
-                className="fixed inset-0 z-[99998] bg-black/20"
+              <button
+                type="button"
+                aria-label="إغلاق المفضلة"
+                className="fixed inset-0 z-[99998] cursor-default bg-black/20"
                 onClick={() => setFavOpen(false)}
               />
               <div className="absolute top-12 right-0 w-72 max-w-[85vw] bg-card text-foreground rounded-2xl shadow-elegant border border-border z-[99999] animate-fade-in-up">
@@ -372,8 +383,9 @@ export function HeaderActions() {
       </div>
 
       {/* System cluster — theme + account, visually separated */}
-      <div className="flex items-center gap-2 pr-2 sm:pr-3 mr-1 border-r border-white/20">
+      <div className="flex items-center gap-2 pr-2 sm:pr-3">
         <button
+          type="button"
           onClick={toggleDark}
           aria-label="تبديل الوضع الليلي"
           title={dark ? "الوضع النهاري" : "الوضع الليلي"}
@@ -384,6 +396,7 @@ export function HeaderActions() {
         {user ? (
           <button
             onClick={() => setAccountSettingsOpen(true)}
+            type="button"
             aria-label="إعدادات الحساب"
             title="إعدادات الحساب"
             className={`${ICON_BTN} bg-gold-gradient text-gold-foreground border-gold/30 hover:opacity-90`}
@@ -498,6 +511,7 @@ export function HeaderActions() {
             </p>
             <div className="p-4 pt-0 flex gap-3">
               <button
+                type="button"
                 onClick={() => setLoginConfirmOpen(false)}
                 className="flex-1 bg-muted text-foreground rounded-xl py-2.5 font-bold hover:bg-muted/80 transition-smooth"
               >
@@ -525,7 +539,9 @@ export function HeaderActions() {
       {logoutConfirmOpen && (
         <div
           className="fixed inset-0 z-[130] grid place-items-center bg-black/50 backdrop-blur-sm p-4 overflow-y-auto overscroll-contain"
-          onClick={() => setLogoutConfirmOpen(false)}
+          onClick={() => {
+            if (!logoutLoading) setLogoutConfirmOpen(false);
+          }}
         >
           <div
             className="w-full max-w-sm bg-card text-foreground rounded-2xl shadow-elegant overflow-hidden animate-fade-in-up max-h-[92dvh] overflow-y-auto overscroll-contain"
@@ -534,7 +550,7 @@ export function HeaderActions() {
           >
             <div className="bg-hero text-primary-foreground p-4 text-center relative">
               <div className="absolute top-2 left-2">
-                <ModalCloseButton onClose={() => setLogoutConfirmOpen(false)} />
+                <ModalCloseButton onClose={() => !logoutLoading && setLogoutConfirmOpen(false)} />
               </div>
               <div className="text-3xl mb-1">🚪</div>
               <h3 className="font-black">تسجيل الخروج</h3>
@@ -544,6 +560,7 @@ export function HeaderActions() {
             </p>
             <div className="p-4 pt-0 flex gap-3">
               <button
+                type="button"
                 onClick={() => setLogoutConfirmOpen(false)}
                 disabled={logoutLoading}
                 className="flex-1 bg-muted text-foreground rounded-xl py-2.5 font-bold hover:bg-muted/80 transition-smooth"
@@ -551,6 +568,7 @@ export function HeaderActions() {
                 إلغاء
               </button>
               <button
+                type="button"
                 onClick={() => void confirmLogout()}
                 disabled={logoutLoading}
                 className="flex-1 bg-gold-gradient text-gold-foreground rounded-xl py-2.5 font-bold text-center transition-smooth hover:opacity-90 disabled:opacity-50"

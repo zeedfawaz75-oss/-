@@ -10,6 +10,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { notifyAdminNewShop } from "@/lib/shops.functions";
 import { preventOfflineAction } from "@/lib/offline-actions";
 
+const MAX_SHOP_IMAGE_BYTES = 12 * 1024 * 1024;
+const ALLOWED_SHOP_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+
 interface Props {
   open: boolean;
   onClose: () => void;
@@ -186,6 +189,7 @@ export function AddShopDialog({
               سيتم مراجعة محلك من قبل إدارة الدليل قبل النشر. شكراً لمساهمتك.
             </p>
             <button
+              type="button"
               onClick={onClose}
               className="bg-primary text-primary-foreground rounded-xl px-6 py-2 font-bold"
             >
@@ -200,6 +204,7 @@ export function AddShopDialog({
               يجب إنشاء حساب أو تسجيل الدخول لإضافة محلك.
             </p>
             <button
+              type="button"
               onClick={() => {
                 if (preventOfflineAction()) return;
                 navigate({ to: "/auth" });
@@ -362,6 +367,9 @@ export function AddShopDialog({
                   رقم الهاتف *
                 </label>
                 <input
+                  type="tel"
+                  inputMode="tel"
+                  aria-label="رقم الهاتف"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   required
@@ -372,6 +380,9 @@ export function AddShopDialog({
               <div>
                 <label className="block text-xs font-bold text-muted-foreground mb-1">واتساب</label>
                 <input
+                  type="tel"
+                  inputMode="tel"
+                  aria-label="رقم واتساب"
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
                   dir="ltr"
@@ -416,7 +427,7 @@ export function AddShopDialog({
               )}
               <input
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp"
                 disabled={submitting}
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
@@ -425,12 +436,12 @@ export function AddShopDialog({
                     e.target.value = "";
                     return;
                   }
-                  if (!file.type.startsWith("image/")) {
-                    setError("الملف المرفق ليس صورة صالحة.");
+                  if (!ALLOWED_SHOP_IMAGE_TYPES.has(file.type)) {
+                    setError("اختر صورة بصيغة JPG أو PNG أو WebP فقط.");
                     e.target.value = "";
                     return;
                   }
-                  if (file.size > 12 * 1024 * 1024) {
+                  if (file.size === 0 || file.size > MAX_SHOP_IMAGE_BYTES) {
                     setError("حجم الصورة كبير جداً — يرجى اختيار صورة أصغر من 12MB.");
                     e.target.value = "";
                     return;
@@ -451,7 +462,7 @@ export function AddShopDialog({
                     setImageUrl(url);
                   } catch (err) {
                     if (preventOfflineAction()) return;
-                    setError(err instanceof Error ? err.message : "تعذّر رفع الصورة");
+                    setError("تعذّر تجهيز أو رفع الصورة. تحقق من اتصالك واختر صورة صالحة.");
                   } finally {
                     setSubmitting(false);
                     setUploadingImage(false);

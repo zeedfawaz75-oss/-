@@ -67,6 +67,8 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
             <img
               src={imageSrc}
               alt={shop.name}
+              width={640}
+              height={440}
               loading="lazy"
               decoding="async"
               className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
@@ -79,10 +81,11 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
 
         {/* Heart — absolute top-left with pop animation */}
         <button
+          type="button"
           onClick={handleToggleFav}
           aria-label={fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
           title={fav ? "إزالة من المفضلة" : "إضافة للمفضلة"}
-          className={`absolute top-2 left-2 w-9 h-9 grid place-items-center rounded-full backdrop-blur-sm shadow-md transition-all duration-200 ${
+          className={`absolute top-2 left-2 w-9 h-9 shrink-0 grid place-items-center rounded-full backdrop-blur-sm shadow-md transition-all duration-200 ${
             fav ? "bg-emergency text-white" : "bg-white/90 text-emergency hover:bg-white"
           } ${popHeart ? "scale-125" : "scale-100"}`}
         >
@@ -117,7 +120,7 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
               key={n}
               type="button"
               onClick={(e) => handleRate(e, n)}
-              className={`text-sm leading-none transition-transform ${
+              className={`shrink-0 text-sm leading-none transition-transform ${
                 n <= displayRating ? "text-gold" : "text-muted-foreground/40"
               } hover:scale-110`}
               aria-label={`تقييم ${n}`}
@@ -178,6 +181,7 @@ export function ShopCard({ shop, compact = false }: { shop: Shop; compact?: bool
 
         {showBooking && (
           <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               setBookingOpen(true);

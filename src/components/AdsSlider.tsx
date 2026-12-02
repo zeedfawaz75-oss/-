@@ -99,6 +99,8 @@ export function AdsSlider() {
             srcSet={getUnsplashSrcSet(ad.image, [320, 400, 480, 640, 720])}
             sizes="(max-width: 639px) calc(100vw - 2rem), 720px"
             alt={ad.title}
+            width={1280}
+            height={720}
             loading="lazy"
             decoding="async"
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"

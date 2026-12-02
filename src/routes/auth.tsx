@@ -1,6 +1,6 @@
 import { ModalCloseButton } from "@/components/ModalCloseButton";
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import {
@@ -11,7 +11,12 @@ import {
 import { reportUnverifiedLoginFailure, isStrongPassword } from "@/lib/auth-security.functions";
 import { toast } from "sonner";
 import { SUPPORT_WHATSAPP } from "@/lib/support";
-import { legacyPhoneToEmail, normalizePhone, phoneToEmail } from "@/lib/phone-auth";
+import {
+  isValidYemeniPhone,
+  legacyPhoneToEmail,
+  normalizePhone,
+  phoneToEmail,
+} from "@/lib/phone-auth";
 import { sendWaNotification } from "@/lib/wa-notify";
 import { preventOfflineAction } from "@/lib/offline-actions";
 
@@ -48,7 +53,6 @@ function humanizeAuthError(message: string): string {
   if (m.includes("email not confirmed"))
     return "تعذّر تفعيل الحساب تلقائياً، الرجاء المحاولة مرة أخرى.";
   if (m.includes("password")) return "كلمة المرور يجب أن تكون 6 أحرف على الأقل.";
-  if (m.includes("تعذّر") || m.includes("تعذر")) return message;
   if (m.includes("network") || m.includes("fetch") || m.includes("timeout"))
     return "تعذّر الاتصال بخدمة تسجيل الدخول. تحقق من الاتصال وحاول مجددًا.";
   return "حدث خطأ، الرجاء المحاولة مرة أخرى.";
@@ -64,6 +68,7 @@ function AuthPage() {
   const [resetEmail, setResetEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const loadingRef = useRef(false);
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
   const [accountConfirmation, setAccountConfirmation] = useState<{
@@ -75,6 +80,7 @@ function AuthPage() {
   const [resetName, setResetName] = useState("");
 
   const [resetLoading, setResetLoading] = useState(false);
+  const resetLoadingRef = useRef(false);
   const [resetMsg, setResetMsg] = useState<string | null>(null);
   const [resetErr, setResetErr] = useState<string | null>(null);
   const runResetRequest = useServerFn(requestPasswordReset);
@@ -104,7 +110,7 @@ function AuthPage() {
 
   const sendResetLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (preventOfflineAction()) return;
+    if (resetLoadingRef.current || preventOfflineAction()) return;
     setResetMsg(null);
     setResetErr(null);
     if (identityMethod === "email") {
@@ -129,8 +135,8 @@ function AuthPage() {
       return;
     }
 
-    const digits = resetPhone.replace(/\D/g, "");
-    if (digits.length < 8) {
+    const normalizedPhone = normalizePhone(resetPhone);
+    if (!isValidYemeniPhone(normalizedPhone)) {
       setResetErr("الرجاء إدخال رقم الجوال المسجّل.");
       return;
     }
@@ -138,10 +144,11 @@ function AuthPage() {
       setResetErr("الرجاء إدخال الاسم الكامل المسجّل مع الرقم.");
       return;
     }
+    resetLoadingRef.current = true;
     setResetLoading(true);
     try {
       const res = await runResetRequest({
-        data: { phone: resetPhone, fullName: resetName.trim().slice(0, 100) },
+        data: { phone: normalizedPhone, fullName: resetName.trim().slice(0, 100) },
       });
       void res;
       // نفس الرسالة دائماً حتى لا يكشف النظام وجود الحساب من عدمه
@@ -152,13 +159,14 @@ function AuthPage() {
     } catch {
       setResetErr("تعذّر إرسال الطلب حالياً، حاول لاحقاً.");
     } finally {
+      resetLoadingRef.current = false;
       setResetLoading(false);
     }
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (preventOfflineAction()) return;
+    if (loadingRef.current || preventOfflineAction()) return;
     setError(null);
     setInfo(null);
     setAccountConfirmation(null);
@@ -169,7 +177,12 @@ function AuthPage() {
       setError("الرجاء إدخال بريد إلكتروني صحيح.");
       return;
     }
-    if (!isEmail && digits.length < 8) {
+    if (
+      !isEmail &&
+      (!/^\+?[0-9()\s-]+$/.test(identity) ||
+        digits.length < 8 ||
+        !isValidYemeniPhone(normalizePhone(identity)))
+    ) {
       setError("الرجاء إدخال رقم جوال صحيح");
       return;
     }
@@ -177,10 +190,15 @@ function AuthPage() {
       setError("الرجاء إدخال الاسم الكامل");
       return;
     }
+    if (password.length < 6) {
+      setError("كلمة المرور يجب أن تكون 6 أحرف على الأقل.");
+      return;
+    }
     if (mode === "signup" && !isStrongPassword(password)) {
       setError("كلمة المرور يجب أن تكون 12 حرفًا على الأقل وتشمل حروفًا وأرقامًا ورمزًا.");
       return;
     }
+    loadingRef.current = true;
     setLoading(true);
     try {
       if (isEmail) {
@@ -293,6 +311,7 @@ function AuthPage() {
     } catch (err) {
       setError(humanizeAuthError(err instanceof Error ? err.message : ""));
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
   };
@@ -316,6 +335,7 @@ function AuthPage() {
           <div className="grid grid-cols-2 gap-2 rounded-xl bg-secondary/60 p-1">
             <button
               type="button"
+              disabled={loading}
               aria-pressed={identityMethod === "phone"}
               onClick={() => setIdentityMethod("phone")}
               className={`rounded-lg py-2 text-sm font-bold transition-smooth ${
@@ -328,6 +348,7 @@ function AuthPage() {
             </button>
             <button
               type="button"
+              disabled={loading}
               aria-pressed={identityMethod === "email"}
               onClick={() => setIdentityMethod("email")}
               className={`rounded-lg py-2 text-sm font-bold transition-smooth ${
@@ -347,6 +368,8 @@ function AuthPage() {
               </label>
               <input
                 type="text"
+                aria-label="الاسم الكامل"
+                aria-invalid={!!error && error.includes("الاسم")}
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
@@ -368,6 +391,14 @@ function AuthPage() {
               )}
               <input
                 type={identityMethod === "email" ? "email" : "tel"}
+                dir="ltr"
+                aria-label={identityMethod === "email" ? "البريد الإلكتروني" : "رقم الجوال"}
+                aria-invalid={
+                  !!error &&
+                  (identityMethod === "email"
+                    ? error.includes("البريد")
+                    : error.includes("رقم الجوال"))
+                }
                 required
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -386,6 +417,8 @@ function AuthPage() {
             <div className="relative">
               <input
                 type={showPw ? "text" : "password"}
+                aria-label="كلمة المرور"
+                aria-invalid={!!error && error.includes("كلمة المرور")}
                 required
                 minLength={6}
                 value={password}
@@ -414,12 +447,20 @@ function AuthPage() {
           </div>
 
           {error && (
-            <p className="text-sm text-emergency bg-emergency/10 border border-emergency/30 rounded-xl p-2">
+            <p
+              role="alert"
+              aria-live="polite"
+              className="text-sm text-emergency bg-emergency/10 border border-emergency/30 rounded-xl p-2"
+            >
               {error}
             </p>
           )}
           {info && (
-            <p className="text-sm text-primary bg-primary/10 border border-primary/30 rounded-xl p-2">
+            <p
+              role="status"
+              aria-live="polite"
+              className="text-sm text-primary bg-primary/10 border border-primary/30 rounded-xl p-2"
+            >
               {info}
             </p>
           )}
@@ -438,15 +479,17 @@ function AuthPage() {
           <button
             type="submit"
             disabled={loading}
+            aria-busy={loading}
             onClick={(event) => {
               if (preventOfflineAction()) event.preventDefault();
             }}
             className="w-full bg-gold-gradient text-gold-foreground rounded-xl py-3 font-bold shadow-gold disabled:opacity-50"
           >
-            {loading ? "..." : mode === "signin" ? "دخول" : "إنشاء حساب"}
+            {loading ? "جارٍ التحقق..." : mode === "signin" ? "دخول" : "إنشاء حساب"}
           </button>
           <button
             type="button"
+            disabled={loading}
             onClick={() => setMode(mode === "signin" ? "signup" : "signin")}
             className="w-full text-sm text-primary font-bold"
           >
@@ -493,6 +536,8 @@ function AuthPage() {
                     </label>
                     <input
                       type="email"
+                      aria-label="البريد الإلكتروني المسجّل"
+                      aria-invalid={!!resetErr && resetErr.includes("بريد")}
                       required
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
@@ -512,6 +557,9 @@ function AuthPage() {
                       </span>
                       <input
                         type="tel"
+                        dir="ltr"
+                        aria-label="رقم الجوال المسجّل"
+                        aria-invalid={!!resetErr && resetErr.includes("رقم")}
                         inputMode="numeric"
                         value={resetPhone}
                         onChange={(e) => setResetPhone(e.target.value)}
@@ -524,6 +572,8 @@ function AuthPage() {
                     </label>
                     <input
                       type="text"
+                      aria-label="الاسم الكامل المسجّل"
+                      aria-invalid={!!resetErr && resetErr.includes("الاسم")}
                       value={resetName}
                       maxLength={100}
                       onChange={(e) => setResetName(e.target.value)}
@@ -535,6 +585,7 @@ function AuthPage() {
                 <button
                   type="submit"
                   disabled={resetLoading}
+                  aria-busy={resetLoading}
                   onClick={(event) => {
                     if (preventOfflineAction()) event.preventDefault();
                   }}
@@ -553,7 +604,11 @@ function AuthPage() {
                 </p>
               )}
               {resetErr && (
-                <p className="text-xs text-emergency bg-emergency/10 border border-emergency/30 rounded-xl p-2 leading-relaxed">
+                <p
+                  role="alert"
+                  aria-live="polite"
+                  className="text-xs text-emergency bg-emergency/10 border border-emergency/30 rounded-xl p-2 leading-relaxed"
+                >
                   {resetErr}
                 </p>
               )}
@@ -576,6 +631,7 @@ function AuthPage() {
                 </a>
               )}
               <button
+                type="button"
                 onClick={() => setForgotOpen(false)}
                 className="block w-full text-center bg-secondary border border-border rounded-xl py-2 font-bold text-xs"
               >

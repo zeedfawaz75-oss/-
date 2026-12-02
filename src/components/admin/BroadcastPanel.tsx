@@ -58,6 +58,7 @@ export function BroadcastPanel() {
         />
       </label>
       <button
+        type="button"
         onClick={submit}
         disabled={sending}
         className="w-full bg-gold-gradient text-gold-foreground rounded-xl py-2.5 font-bold text-sm disabled:opacity-50"

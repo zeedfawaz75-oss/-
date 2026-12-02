@@ -327,127 +327,132 @@ function DirectoryPage() {
   return (
     <div className="min-h-screen">
       {/* Hero header + quick services — scroll naturally with the page */}
-      <div>
-        {/* Hero header with realistic Marib background image */}
-        <header className="relative z-40 text-primary-foreground shadow-elegant">
-          {/* Background image — Marib landscape (desert oasis / historic ruins) */}
-          <img
-            src="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=960&h=540&q=55"
-            srcSet="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=360&h=203&q=55 360w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=480&h=270&q=55 480w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=640&h=360&q=55 640w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=800&h=450&q=55 800w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=960&h=540&q=55 960w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=1280&h=720&q=55 1280w"
-            sizes="100vw"
-            alt="محافظة مأرب"
-            className="absolute inset-0 w-full h-full object-cover"
-            width={1280}
-            height={720}
-            loading="eager"
-            fetchPriority="high"
-          />
-          {/* Brand-tinted overlay to keep contrast + preserve identity */}
-          <div
-            aria-hidden
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(135deg, rgba(15,52,96,0.88) 0%, rgba(22,33,62,0.82) 55%, rgba(15,52,96,0.9) 100%)",
-            }}
-          />
-          <div
-            aria-hidden
-            className="absolute inset-x-0 bottom-0 h-24"
-            style={{ background: "linear-gradient(180deg, transparent, rgba(0,0,0,0.35))" }}
-          />
+      {!activeSubId && (
+        <div>
+          {/* Hero header with realistic Marib background image */}
+          <header className="relative z-40 text-primary-foreground shadow-elegant">
+            {/* Background image — Marib landscape (desert oasis / historic ruins) */}
+            <img
+              src="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=960&h=540&q=55"
+              srcSet="https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=360&h=203&q=55 360w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=480&h=270&q=55 480w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=640&h=360&q=55 640w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=800&h=450&q=55 800w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=960&h=540&q=55 960w, https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=1280&h=720&q=55 1280w"
+              sizes="100vw"
+              alt="محافظة مأرب"
+              className="absolute inset-0 w-full h-full object-cover"
+              width={1280}
+              height={720}
+              loading="eager"
+              fetchPriority="high"
+            />
+            {/* Brand-tinted overlay to keep contrast + preserve identity */}
+            <div
+              aria-hidden
+              className="absolute inset-0"
+              style={{
+                background:
+                  "linear-gradient(135deg, rgba(15,52,96,0.88) 0%, rgba(22,33,62,0.82) 55%, rgba(15,52,96,0.9) 100%)",
+              }}
+            />
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-24"
+              style={{ background: "linear-gradient(180deg, transparent, rgba(0,0,0,0.35))" }}
+            />
 
-          <div className="relative max-w-6xl mx-auto px-4 py-4 sm:py-6">
-            {/* Header action bar — unified glass toolbar */}
-            <div className="mb-3">
-              <HeaderActions />
-            </div>
-
-            <div className="mb-3 flex justify-center">
-              <InstallButton />
-            </div>
-
-            <button
-              onClick={goHome}
-              className="block w-full text-center group transition-smooth"
-              aria-label="العودة للرئيسية"
-            >
-              <div className="inline-flex items-center justify-center gap-3 mb-2">
-                <span className="text-3xl sm:text-4xl">🕌</span>
-                <h1 className="text-xl sm:text-3xl font-black tracking-tight">
-                  دليل مأرب التجاري الخدمي الشامل
-                </h1>
-                <span className="text-3xl sm:text-4xl">🕌</span>
+            <div className="relative max-w-6xl mx-auto px-4 py-4 sm:py-6">
+              {/* Header action bar — unified glass toolbar */}
+              <div className="mb-3">
+                <HeaderActions />
               </div>
-              <div className="h-0.5 w-24 mx-auto bg-gold-gradient rounded-full mb-2" />
-              <p className="text-sm sm:text-base text-primary-foreground/90 font-medium">
-                بوابتك الأولى لاكتشاف محلات وخدمات المحافظة
-              </p>
-              <div className="mt-2 inline-flex items-center justify-center gap-2 text-xs sm:text-sm text-primary-foreground/85 bg-white/10 backdrop-blur rounded-full px-3 py-1 border border-white/15">
-                <span aria-hidden>📍</span>
-                <span className="font-bold">محافظة مأرب — اليمن</span>
-                <span aria-hidden>🇾🇪</span>
-              </div>
-            </button>
 
-            {/* Search */}
-            <div className="mt-6 max-w-2xl mx-auto">
-              <div className="relative">
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="ابحث عن أي شيء: محل، خدمة، قسم، أو نشاط..."
-                  className="w-full rounded-2xl bg-card text-foreground placeholder:text-muted-foreground py-3 pr-12 pl-4 text-sm sm:text-base font-medium shadow-soft outline-none border border-border focus:ring-2 focus:ring-gold transition-smooth"
-                />
-                <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground">
-                  🔍
-                </span>
+              <div className="mb-3 flex justify-center">
+                <InstallButton />
               </div>
-              {query.trim() && (
-                <p className="mt-2 text-xs text-primary-foreground/90 text-center">
-                  🔎 بحث شامل في كل القطاعات والأقسام والمحلات
-                </p>
-              )}
-            </div>
-          </div>
-        </header>
 
-        {/* Ads + quick services scroll normally with the page */}
-        <div className="max-w-6xl mx-auto px-4 w-full">
-          {!activeSector && !query.trim() && <DeferredAdsSlider />}
-
-          {!query.trim() && !activeSector && (
-            <section className="mt-4 mb-3 -mx-4 px-4">
-              <div className="flex items-center gap-2 mb-2">
-                <h2 className="text-base font-bold">⚡ خدمات سريعة</h2>
-                <div className="flex-1 h-px bg-gold-gradient opacity-40" />
-              </div>
-              <div
-                className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory"
-                style={{ scrollbarWidth: "thin" }}
+              <button
+                type="button"
+                onClick={goHome}
+                className="block w-full text-center group transition-smooth"
+                aria-label="العودة للرئيسية"
               >
-                {QUICK_SERVICES.map((q) => (
-                  <button
-                    key={q.id}
-                    onClick={() => jumpTo(q.sectorId, q.subId)}
-                    className="snap-start shrink-0 w-20 h-20 rounded-2xl bg-card border border-border shadow-soft hover:shadow-elegant transition-smooth flex flex-col items-center justify-center gap-1 p-2"
-                  >
-                    <span className="text-2xl">{q.icon}</span>
-                    <span className="text-[10px] font-bold text-foreground text-center leading-tight">
-                      {q.label}
-                    </span>
-                  </button>
-                ))}
+                <div className="inline-flex items-center justify-center gap-3 mb-2">
+                  <span className="shrink-0 text-3xl sm:text-4xl">🕌</span>
+                  <h1 className="text-xl sm:text-3xl font-black tracking-tight">
+                    دليل مأرب التجاري الخدمي الشامل
+                  </h1>
+                  <span className="shrink-0 text-3xl sm:text-4xl">🕌</span>
+                </div>
+                <div className="h-0.5 w-24 mx-auto bg-gold-gradient rounded-full mb-2" />
+                <p className="text-sm sm:text-base text-primary-foreground/90 font-medium">
+                  بوابتك الأولى لاكتشاف محلات وخدمات المحافظة
+                </p>
+                <div className="mt-2 inline-flex items-center justify-center gap-2 text-xs sm:text-sm text-primary-foreground/85 bg-white/10 backdrop-blur rounded-full px-3 py-1 border border-white/15">
+                  <span aria-hidden>📍</span>
+                  <span className="font-bold">محافظة مأرب — اليمن</span>
+                  <span aria-hidden>🇾🇪</span>
+                </div>
+              </button>
+
+              {/* Search */}
+              <div className="mt-6 max-w-2xl mx-auto">
+                <div className="relative">
+                  <input
+                    type="search"
+                    aria-label="البحث في القطاعات والأقسام والمحلات"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="ابحث عن أي شيء: محل، خدمة، قسم، أو نشاط..."
+                    className="w-full rounded-2xl bg-card text-foreground placeholder:text-muted-foreground py-3 pr-12 pl-4 text-sm sm:text-base font-medium shadow-soft outline-none border border-border focus:ring-2 focus:ring-gold transition-smooth"
+                  />
+                  <span className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground">
+                    🔍
+                  </span>
+                </div>
+                {query.trim() && (
+                  <p className="mt-2 text-xs text-primary-foreground/90 text-center">
+                    🔎 بحث شامل في كل القطاعات والأقسام والمحلات
+                  </p>
+                )}
               </div>
-            </section>
-          )}
+            </div>
+          </header>
+
+          {/* Ads + quick services scroll normally with the page */}
+          <div className="max-w-6xl mx-auto px-4 w-full">
+            {!activeSector && !query.trim() && <DeferredAdsSlider />}
+
+            {!query.trim() && !activeSector && (
+              <section className="mt-4 mb-3 -mx-4 px-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <h2 className="text-base font-bold">⚡ خدمات سريعة</h2>
+                  <div className="flex-1 h-px bg-gold-gradient opacity-40" />
+                </div>
+                <div
+                  className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory"
+                  style={{ scrollbarWidth: "thin" }}
+                >
+                  {QUICK_SERVICES.map((q) => (
+                    <button
+                      type="button"
+                      key={q.id}
+                      onClick={() => jumpTo(q.sectorId, q.subId)}
+                      className="snap-start shrink-0 w-20 h-20 rounded-2xl bg-card border border-border shadow-soft hover:shadow-elegant transition-smooth flex flex-col items-center justify-center gap-1 p-2"
+                    >
+                      <span className="shrink-0 text-2xl">{q.icon}</span>
+                      <span className="text-[10px] font-bold text-foreground text-center leading-tight">
+                        {q.label}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       <main
         ref={scrollRef}
-        className="max-w-6xl w-full mx-auto px-4 pt-6 pb-[calc(env(safe-area-inset-bottom,0px)+2rem)]"
+        className={`max-w-6xl w-full mx-auto px-4 ${activeSubId ? "pt-0" : "pt-6"} pb-[calc(env(safe-area-inset-bottom,0px)+2rem)]`}
       >
         {shopsLoadError && (
           <div
@@ -526,6 +531,7 @@ function DirectoryPage() {
             {!query.trim() && (
               <section className="mb-8">
                 <button
+                  type="button"
                   onClick={() => jumpTo("misc")}
                   className="w-full text-right rounded-2xl overflow-hidden shadow-elegant relative p-6 sm:p-7"
                   style={{
@@ -770,6 +776,7 @@ function SectorsView({
               "https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=640&q=55";
             return (
               <button
+                type="button"
                 key={sector.id}
                 onClick={() => onSelect(sector.id)}
                 className="group relative text-right rounded-2xl overflow-hidden shadow-elegant hover:shadow-2xl hover:-translate-y-0.5 transition-smooth animate-fade-in-up h-44 sm:h-52"
@@ -791,6 +798,8 @@ function SectorsView({
                     }
                     sizes="(min-width: 768px) 50vw, calc(100vw - 2rem)"
                     alt={sector.title}
+                    width={1280}
+                    height={720}
                     loading="lazy"
                     decoding="async"
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
@@ -850,6 +859,7 @@ function SubSectionsView({
     <section className="animate-scale-in">
       <div className="flex items-center justify-between mb-5 gap-3">
         <button
+          type="button"
           onClick={onBack}
           className="inline-flex items-center gap-2 bg-card border border-border text-primary font-bold rounded-xl px-4 py-2.5 shadow-soft hover:shadow-elegant hover:bg-accent transition-smooth"
         >
@@ -863,7 +873,7 @@ function SubSectionsView({
 
       <div className="bg-hero text-primary-foreground rounded-2xl p-5 sm:p-6 shadow-elegant mb-6">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-gold-gradient grid place-items-center text-3xl shadow-gold">
+          <div className="w-14 h-14 shrink-0 rounded-2xl bg-gold-gradient grid place-items-center text-3xl shadow-gold">
             {sector.icon}
           </div>
           <div className="flex-1">
@@ -896,12 +906,14 @@ function SubSectionsView({
                 )}
                 <div className="mt-4 flex flex-wrap gap-2">
                   <button
+                    type="button"
                     onClick={() => onPick(sub.id)}
                     className="text-xs bg-primary text-primary-foreground rounded-full px-3 py-1.5 font-bold"
                   >
                     عرض المحلات
                   </button>
                   <button
+                    type="button"
                     onClick={() => onAdd(sub.id)}
                     className="text-xs bg-gold-gradient text-gold-foreground rounded-full px-3 py-1.5 font-bold"
                   >
@@ -960,6 +972,7 @@ function SubsectionShopsView({
     <section className="animate-scale-in">
       <div className="flex items-center justify-between mb-5 gap-3 flex-wrap">
         <button
+          type="button"
           onClick={onBack}
           className="inline-flex items-center gap-2 bg-card border border-border text-primary font-bold rounded-xl px-4 py-2.5 shadow-soft"
         >
@@ -967,6 +980,7 @@ function SubsectionShopsView({
           <span className="text-sm">عودة للأقسام</span>
         </button>
         <button
+          type="button"
           onClick={onAdd}
           className="inline-flex items-center gap-2 bg-gold-gradient text-gold-foreground font-bold rounded-xl px-4 py-2.5 shadow-gold"
         >
@@ -1005,6 +1019,7 @@ function SubsectionShopsView({
         <div className="bg-card rounded-2xl p-8 text-center shadow-soft border border-border">
           <p className="text-muted-foreground mb-4">لا توجد محلات معتمدة في هذا القسم حتى الآن.</p>
           <button
+            type="button"
             onClick={onAdd}
             className="bg-gold-gradient text-gold-foreground rounded-xl px-5 py-2 font-bold"
           >

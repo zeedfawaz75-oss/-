@@ -75,6 +75,7 @@ export function LegalManager() {
       <div className="flex gap-2 mb-2 overflow-x-auto pb-1">
         {(Object.keys(LABELS) as Tab[]).map((k) => (
           <button
+            type="button"
             key={k}
             onClick={() => setTab(k)}
             className={`shrink-0 px-4 py-2 rounded-xl text-sm font-bold transition-smooth ${
@@ -127,6 +128,7 @@ export function LegalManager() {
             </div>
             <div className="flex items-center justify-between gap-3 pt-2">
               <button
+                type="button"
                 onClick={load}
                 disabled={loading}
                 className="px-4 py-2 rounded-xl text-sm font-bold bg-secondary text-secondary-foreground border border-border disabled:opacity-50 hover:bg-secondary/80 transition-smooth"
@@ -134,6 +136,7 @@ export function LegalManager() {
                 ↻ إعادة التحميل
               </button>
               <button
+                type="button"
                 onClick={save}
                 disabled={saving || current.title.trim() === "" || current.content.trim() === ""}
                 className="px-6 py-2 rounded-xl text-sm font-bold bg-primary text-primary-foreground disabled:opacity-50 hover:opacity-90 active:scale-95 transition-smooth"

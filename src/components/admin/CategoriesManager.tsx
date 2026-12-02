@@ -336,6 +336,7 @@ export function CategoriesManager() {
           التعديلات تظهر مباشرة في الصفحة الرئيسية للتطبيق.
         </p>
         <button
+          type="button"
           onClick={() => openForm(emptyForm(null))}
           className="bg-primary text-primary-foreground rounded-xl px-3 py-1.5 text-sm font-bold"
         >
@@ -393,18 +394,21 @@ export function CategoriesManager() {
                 </div>
                 <div className="flex flex-wrap gap-2">
                   <button
+                    type="button"
                     onClick={() => startEdit(parent)}
                     className="rounded-lg border border-border bg-secondary px-2.5 py-1 text-xs font-bold"
                   >
                     تعديل القطاع
                   </button>
                   <button
+                    type="button"
                     onClick={() => openForm(emptyForm(parent.id))}
                     className="rounded-lg border border-border bg-secondary px-2.5 py-1 text-xs font-bold"
                   >
                     + قسم جديد
                   </button>
                   <button
+                    type="button"
                     onClick={() => requestRemove(parent)}
                     className="rounded-lg bg-emergency px-2.5 py-1 text-xs font-bold text-emergency-foreground"
                   >
@@ -432,12 +436,14 @@ export function CategoriesManager() {
                     )}
                     <div className="flex gap-2 sm:order-3">
                       <button
+                        type="button"
                         onClick={() => startEdit(child)}
                         className="rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-bold"
                       >
                         تعديل
                       </button>
                       <button
+                        type="button"
                         onClick={() => requestRemove(child)}
                         className="rounded-lg bg-emergency px-2.5 py-1 text-xs font-bold text-emergency-foreground"
                       >
@@ -627,6 +633,7 @@ export function CategoriesManager() {
             </div>
             <div className="flex gap-2 pt-1">
               <button
+                type="button"
                 disabled={saving || uploading}
                 onClick={() => void save()}
                 className="flex-1 bg-primary text-primary-foreground rounded-xl py-2.5 font-bold text-sm disabled:opacity-50"
@@ -634,6 +641,7 @@ export function CategoriesManager() {
                 {saving ? "جارٍ الحفظ..." : "حفظ"}
               </button>
               <button
+                type="button"
                 disabled={saving || uploading}
                 onClick={closeForm}
                 className="flex-1 bg-secondary border border-border rounded-xl py-2.5 font-bold text-sm"

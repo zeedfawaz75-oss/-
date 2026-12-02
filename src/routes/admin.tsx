@@ -259,6 +259,7 @@ function AdminPage() {
           <h1 className="font-black text-xl">لوحة الإدارة</h1>
           <p className="text-sm text-muted-foreground">يجب تسجيل الدخول أولاً بحساب مسؤول.</p>
           <button
+            type="button"
             onClick={() => {
               if (preventOfflineAction()) return;
               navigate({ to: "/auth" });
@@ -321,6 +322,7 @@ function AdminPage() {
         <nav className="flex gap-2 mb-5 overflow-x-auto pb-1">
           {TABS.map((t) => (
             <button
+              type="button"
               key={t.id}
               onClick={() => setTab(t.id)}
               className={`shrink-0 px-3 py-2 rounded-xl text-sm font-bold transition-smooth ${tab === t.id ? "bg-primary text-primary-foreground shadow-soft" : "bg-card border border-border text-foreground"}`}
@@ -394,6 +396,7 @@ function AdminPage() {
             <div className="flex gap-2 mb-4 flex-wrap">
               {(["pending", "approved", "rejected", "all"] as const).map((k) => (
                 <button
+                  type="button"
                   key={k}
                   onClick={() => setFilter(k)}
                   className={`px-3 py-1.5 rounded-xl text-sm font-bold transition-smooth ${filter === k ? "bg-primary text-primary-foreground" : "bg-card border border-border text-foreground"}`}
@@ -409,6 +412,7 @@ function AdminPage() {
                 </button>
               ))}
               <button
+                type="button"
                 onClick={load}
                 disabled={loading}
                 className="px-3 py-1.5 rounded-xl text-sm font-bold bg-secondary text-secondary-foreground border border-border disabled:opacity-50"
@@ -416,6 +420,7 @@ function AdminPage() {
                 {loading ? "..." : "↻ تحديث"}
               </button>
               <button
+                type="button"
                 onClick={exportData}
                 disabled={shops.length === 0}
                 className="px-3 py-1.5 rounded-xl text-sm font-bold bg-gold-gradient text-gold-foreground disabled:opacity-50"
@@ -504,6 +509,7 @@ function AdminPage() {
                       <div className="flex gap-2 mt-3 flex-wrap">
                         {shop.status !== "approved" && (
                           <button
+                            type="button"
                             onClick={() => act(shop.id, "approve")}
                             className="bg-primary text-primary-foreground rounded-lg px-3 py-1.5 text-xs font-bold"
                           >
@@ -512,6 +518,7 @@ function AdminPage() {
                         )}
                         {shop.status !== "rejected" && (
                           <button
+                            type="button"
                             onClick={() => {
                               setRejectShop(shop);
                               setModerationReason("");
@@ -523,6 +530,7 @@ function AdminPage() {
                         )}
                         {shop.status === "pending" && (
                           <button
+                            type="button"
                             onClick={() => {
                               if (preventOfflineAction()) return;
                               const link = shopWhatsAppLink(
@@ -539,6 +547,7 @@ function AdminPage() {
                           </button>
                         )}
                         <button
+                          type="button"
                           onClick={() => {
                             setModerationReason("");
                             setConfirmDelete(shop);
@@ -609,6 +618,7 @@ function AdminPage() {
               />
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={async () => {
                     if (moderationReason.trim().length < 3) {
                       toastFail("اكتب سبب الرفض أولاً");
@@ -624,6 +634,7 @@ function AdminPage() {
                   تأكيد الرفض
                 </button>
                 <button
+                  type="button"
                   onClick={() => setRejectShop(null)}
                   className="flex-1 bg-secondary border border-border rounded-xl py-2.5 font-bold text-sm"
                 >
@@ -677,6 +688,7 @@ function AdminPage() {
               />
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={async () => {
                     if (moderationReason.trim().length < 3) {
                       toastFail("اكتب سبب الحذف أولاً");
@@ -692,6 +704,7 @@ function AdminPage() {
                   🗑 نعم، احذف
                 </button>
                 <button
+                  type="button"
                   onClick={() => setConfirmDelete(null)}
                   className="flex-1 bg-secondary border border-border rounded-xl py-2.5 font-bold text-sm"
                 >
